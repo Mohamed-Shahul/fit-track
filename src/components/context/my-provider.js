@@ -1,65 +1,45 @@
-// MyProvider.js
-import React, {useRef, useState} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MyContext from "./my-context";
 
-const MyProvider = ({children}) => {
-  const intervalRef = useRef(null);
-  const timeRef = useRef({milliSec: 0, sec: 0, min: 0});
+// Elapsed time comes from timestamps rather than counted ticks, because phones
+// pause timers while the screen is locked.
+const MyProvider = ({ children }) => {
+  const startedAtRef = useRef(0);
+  const accumulatedRef = useRef(0);
   const [isPlay, setIsPlay] = useState(false);
-  const [stopwatchState, setStopwatchState] = useState({
-    milliSec: 0,
-    sec: 0,
-    min: 0,
-    hour: 0,
-  });
+  const [seconds, setSeconds] = useState(0);
 
-  const handlePlayPause = (mode) => {
-    setIsPlay((prev) => !prev);
+  useEffect(() => {
+    if (!isPlay) return undefined;
+    startedAtRef.current = Date.now();
+    const elapsed = () =>
+      accumulatedRef.current + Date.now() - startedAtRef.current;
+    const timer = setInterval(
+      () => setSeconds(Math.floor(elapsed() / 1000)),
+      250
+    );
+    return () => {
+      clearInterval(timer);
+      accumulatedRef.current = elapsed();
+    };
+  }, [isPlay]);
 
-    if (mode === "play") {
-      if (!intervalRef.current) {
-        intervalRef.current = setInterval(() => {
-          timeRef.current.sec += 1;
-          if (timeRef.current.sec === 60) {
-            timeRef.current.sec = 0;
-            timeRef.current.min += 1;
-          }
-          if (timeRef.current.min === 60) {
-            timeRef.current.min = 0;
-            timeRef.current.hour = (timeRef.current.hour ?? 0) + 1;
-          }
+  const handlePlayPause = useCallback(() => setIsPlay((prev) => !prev), []);
 
-          // Update UI state
-          setStopwatchState({...timeRef.current});
-        }, 1000);
-      }
-    } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    }
-  };
-  const handleReset = () => {
-    isPlay && setIsPlay(false);
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    timeRef.current.sec = 0;
-    timeRef.current.min = 0;
-    timeRef.current.hour = 0;
+  const handleReset = useCallback(() => {
+    // Zero both, so the cleanup above cannot carry old time over.
+    accumulatedRef.current = 0;
+    startedAtRef.current = Date.now();
+    setSeconds(0);
+    setIsPlay(false);
+  }, []);
 
-    setStopwatchState({sec: 0, min: 0, hour: 0});
-  };
-
-  return (
-    <MyContext.Provider
-      value={{handlePlayPause, handleReset, stopwatchState, isPlay}}
-    >
-      {children}
-    </MyContext.Provider>
+  const value = useMemo(
+    () => ({ handlePlayPause, handleReset, seconds, isPlay }),
+    [handlePlayPause, handleReset, seconds, isPlay]
   );
+
+  return <MyContext.Provider value={value}>{children}</MyContext.Provider>;
 };
 
 export default MyProvider;

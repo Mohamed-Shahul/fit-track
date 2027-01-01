@@ -1,129 +1,80 @@
-/* eslint-disable no-unused-expressions */
-import { addDoc, collection } from "firebase/firestore";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { db } from "../../firebase/config";
+import { registerUser } from "../../services/user-service";
+import { isEmail, isMobileNo, isPassword } from "../../utilis/validation";
+
+const RULES = {
+  name: (value) => (value.trim() ? "" : "Enter your name."),
+  mobileNo: (value) =>
+    isMobileNo(value) ? "" : "Enter at least 10 digits.",
+  email: (value) =>
+    isEmail(value.trim()) ? "" : "Enter a valid email address.",
+  password: (value) => (isPassword(value) ? "" : "Use at least 8 characters."),
+};
 
 const useSignUp = () => {
   const navigate = useNavigate();
-
-  // MARK: States
   const [userDetails, setUserDetails] = useState({
     name: "",
     mobileNo: "",
     email: "",
     password: "",
-    isPasswordVisibility: false,
-    isUserDetailIsInvalid: false,
-    errorMsg: "",
   });
-  const [openSnackBar, setOpenSnackBar] = useState(false);
+  const [touched, setTouched] = useState({});
+  const [errorMsg, setErrorMsg] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  // MARK: Validation
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  const validateUserName = () => userDetails?.name?.length > 0;
-  const validateEmail = () => emailRegex.test(userDetails?.email);
-  const validatePassword = () => userDetails?.password?.length >= 8;
-  const validateMobileNo = () => userDetails?.mobileNo?.length >= 10;
-  const isUserDetailsIsInValid = () => {
-    return (
-      !validateMobileNo() ||
-      !validateEmail() ||
-      !validatePassword() ||
-      !userDetails?.name?.length
-    );
-  };
-
-  // MARK: On change
-  const handleOnChange = (e, field) => {
-    const value = e?.target?.value || "";
+  const handleOnChange = (e) => {
+    const { name, value } = e.target;
+    setErrorMsg("");
     setUserDetails((prev) => ({
       ...prev,
-      [field]: value,
+      [name]: name === "mobileNo" ? value.replace(/\D/g, "") : value,
     }));
   };
 
-  // MARK: On blur
-  const handleNameOnBlur = () => {
-    const isInvalidName = !validateUserName();
-    setOpenSnackBar(isInvalidName);
-    setUserDetails((prev) => ({
-      ...prev,
-      errorMsg: isInvalidName ? "User name is required" : "",
-    }));
-  };
-  const handleMobileNoOnBlur = () => {
-    const isInvalidMobileNo = !validateMobileNo();
-    setOpenSnackBar(isInvalidMobileNo);
-    setUserDetails((prev) => ({
-      ...prev,
-      errorMsg: isInvalidMobileNo
-        ? "Phone number must be at least 10 characters long"
-        : "",
-    }));
-  };
-  const handleEmailOnBlur = () => {
-    const isInvalidEmail = !validateEmail();
-    setOpenSnackBar(isInvalidEmail);
-    setUserDetails((prev) => ({
-      ...prev,
-      errorMsg: isInvalidEmail ? "Invalid email" : "",
-    }));
+  const handleOnBlur = (e) => {
+    const { name, value } = e.target;
+    // Leaving an empty field alone is not a mistake yet.
+    if (value) setTouched((prev) => ({ ...prev, [name]: true }));
   };
 
-  const handlePasswordOnBlur = () => {
-    const isPasswordLengthIsLessThanTo8 = !validatePassword();
-    setOpenSnackBar(isPasswordLengthIsLessThanTo8);
-    setUserDetails((prev) => ({
-      ...prev,
-      errorMsg: isPasswordLengthIsLessThanTo8
-        ? "Password should be greater than or equal to 8 characters"
-        : "",
-    }));
-  };
+  const fieldError = (name) =>
+    touched[name] ? RULES[name](userDetails[name]) : "";
 
-  // MARK: Handle signup
   const handleSignUp = async () => {
-    setIsLoading(true);
-
-    const userData = {
-      USER_NAME: userDetails?.name,
-      EMAIL: userDetails?.email,
-      PASSWORD: userDetails?.password,
-      MOBILE_NO: userDetails?.mobileNo,
-      CREATED_AT: new Date(),
-      DETAILS: {},
-    };
-    try {
-      await addDoc(collection(db, "fit-track"), userData);
-      setIsLoading(false);
-      navigate("/");
-    } catch (error) {
-      Promise.reject(error);
-      setOpenSnackBar(true);
-      setUserDetails((prev) => ({
-        ...prev,
-        errorMsg: "Invalid Credentials",
-      }));
-      setIsLoading(false);
+    if (isLoading) return;
+    setTouched({ name: true, mobileNo: true, email: true, password: true });
+    if (Object.keys(RULES).some((name) => RULES[name](userDetails[name]))) {
+      return;
     }
+    setErrorMsg("");
+    setIsLoading(true);
+    try {
+      const created = await registerUser({
+        ...userDetails,
+        name: userDetails.name.trim(),
+        email: userDetails.email.trim(),
+      });
+      if (created) {
+        navigate("/");
+        return;
+      }
+      setErrorMsg("An account with this email already exists.");
+    } catch (error) {
+      console.error("Error signing up:", error);
+      setErrorMsg("Could not create your account right now. Please try again.");
+    }
+    setIsLoading(false);
   };
+
   return {
-    navigate,
     userDetails,
-    setUserDetails,
     handleOnChange,
-    openSnackBar,
-    setOpenSnackBar,
+    handleOnBlur,
+    fieldError,
     handleSignUp,
-    validateEmail,
-    handleEmailOnBlur,
-    validatePassword,
-    handlePasswordOnBlur,
-    isUserDetailsIsInValid,
-    handleMobileNoOnBlur,
-    handleNameOnBlur,
+    errorMsg,
     isLoading,
   };
 };

@@ -1,71 +1,79 @@
-import { Box, IconButton, Typography } from "@mui/material";
-import AccountCircleSharpIcon from "@mui/icons-material/AccountCircleSharp";
-import useAppBar from "./useAppBar";
+import { useState } from "react";
+import {
+  Box,
+  Divider,
+  IconButton,
+  ListItemIcon,
+  Menu,
+  MenuItem,
+  Typography,
+} from "@mui/material";
+import { useNavigate } from "react-router-dom";
+import AccountCircleRoundedIcon from "@mui/icons-material/AccountCircleRounded";
 import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
-import AccountInfoPopupView from "./views/account-info-popup-view";
-import useUiComponentStyles from "../custom-hook/useUiComponentStyles";
+import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
+import PageHeader from "../common/page-header";
+import ConfirmDialog from "../common/confirm-dialog";
+import { logout } from "../../utilis/auth";
 
 const AppBarView = () => {
-  const { cloudBgImg } = useUiComponentStyles();
-  const viewModel = useAppBar();
-  const { navigate, setOpenAccountInfoPopup, openAccountInfoPopup } = viewModel;
+  const navigate = useNavigate();
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [isLogOut, setIsLogOut] = useState(false);
 
   return (
-    <Box
-      sx={{
-        maxWidth: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "center",
-        color: "white",
-      }}
-    >
-      <Box
-        sx={{
-          width: "50%",
-          display: "flex",
-          alignItems: "center",
-          gap: 1,
-          cursor: "pointer",
-        }}
-        onClick={() => navigate("/home")}
+    <PageHeader>
+      <FitnessCenterRoundedIcon color="primary" />
+      <Typography sx={{ fontWeight: 600, fontSize: 20, flexGrow: 1 }}>
+        Fit Track
+      </Typography>
+      <IconButton
+        edge="end"
+        aria-label="Account"
+        aria-haspopup="menu"
+        onClick={(e) => setAnchorEl(e.currentTarget)}
       >
-        <FitnessCenterRoundedIcon fontSize="medium" sx={{ color: "#2392eb" }} />
-        <Typography
-          sx={{
-            color: "white",
-            fontFamily: "Poppins, sans-serif",
-            fontWeight: 500,
-          }}
-          fontSize={22}
-          fontWeight="bold"
-        >
-          Fit track
-        </Typography>
-      </Box>
+        <AccountCircleRoundedIcon />
+      </IconButton>
 
-      <Box
-        sx={{
-          width: "50%",
-          textAlign: "right",
-        }}
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={() => setAnchorEl(null)}
       >
-        <IconButton
-          children={<AccountCircleSharpIcon sx={{ color: "#2392eb" }} />}
-          onClick={(e) =>
-            setOpenAccountInfoPopup((prev) => ({
-              state: !prev.state,
-              anchorEl: e.currentTarget,
-            }))
-          }
-        />
-      </Box>
-      {openAccountInfoPopup.state ? (
-        <AccountInfoPopupView viewModel={viewModel} cloudBgImg={cloudBgImg} />
-      ) : (
-        <></>
-      )}
-    </Box>
+        <Box sx={{ px: 2, py: 1, maxWidth: 260 }}>
+          <Typography noWrap sx={{ fontWeight: 600 }}>
+            {localStorage.getItem("USER_NAME")}
+          </Typography>
+          <Typography noWrap variant="body2" color="text.secondary">
+            {localStorage.getItem("USER_EMAIL")}
+          </Typography>
+        </Box>
+        <Divider sx={{ my: 1 }} />
+        <MenuItem
+          onClick={() => {
+            setAnchorEl(null);
+            setIsLogOut(true);
+          }}
+        >
+          <ListItemIcon>
+            <LogoutRoundedIcon fontSize="small" />
+          </ListItemIcon>
+          Log out
+        </MenuItem>
+      </Menu>
+
+      <ConfirmDialog
+        open={isLogOut}
+        title="Log out of Fit Track?"
+        confirmLabel="Log out"
+        onClose={() => setIsLogOut(false)}
+        onConfirm={() => {
+          logout();
+          navigate("/", { replace: true });
+        }}
+      />
+    </PageHeader>
   );
 };
 

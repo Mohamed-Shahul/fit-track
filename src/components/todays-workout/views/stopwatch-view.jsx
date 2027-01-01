@@ -1,86 +1,65 @@
-import { Box, IconButton, Typography } from "@mui/material";
-import PlayCircleRoundedIcon from "@mui/icons-material/PlayCircleRounded";
-import PauseCircleFilledRoundedIcon from "@mui/icons-material/PauseCircleFilledRounded";
 import { useContext } from "react";
-import MyContext from "../../context/my-context";
+import { Box, IconButton, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
-import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
-import ReplayCircleFilledRoundedIcon from "@mui/icons-material/ReplayCircleFilledRounded";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import PauseRoundedIcon from "@mui/icons-material/PauseRounded";
+import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
+import ReplayRoundedIcon from "@mui/icons-material/ReplayRounded";
+import MyContext from "../../context/my-context";
+import PageHeader from "../../common/page-header";
+
+const formatTime = (seconds) =>
+  [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
 
 const StopwatchView = () => {
-  const { handlePlayPause, handleReset, stopwatchState, isPlay } =
+  const { handlePlayPause, handleReset, seconds, isPlay } =
     useContext(MyContext);
   const navigate = useNavigate();
 
-  const formatTime = (time) =>
-    `${time?.toString()?.length > 1 ? time : `0${time || "0"}`}`;
-
-  const hr = formatTime(stopwatchState?.hour);
-  const min = formatTime(stopwatchState?.min);
-  const sec = formatTime(stopwatchState?.sec);
-
   return (
-    <Box
-      sx={{
-        maxWidth: "100%",
-        display: "flex",
-        alignItems: "center",
-        gap: 2,
-        px: 2,
-        height: "50px",
-        bgcolor: "#111",
-      }}
-    >
-      {/* Play / Pause */}
+    <PageHeader>
       <IconButton
-        onClick={() => handlePlayPause(isPlay ? "pause" : "play")}
-        sx={{
-          color: "#42a5f5",
-        }}
-      >
-        {isPlay ? (
-          <PauseCircleFilledRoundedIcon fontSize="small" />
-        ) : (
-          <PlayCircleRoundedIcon fontSize="small" />
-        )}
-      </IconButton>
-
-      {/* Timer */}
-      <Typography
-        variant="h6"
-        sx={{
-          color: "white",
-          fontWeight: "bold",
-          fontFamily: "Poppins, sans-serif",
-          minWidth: "90px",
-          textAlign: "center",
-        }}
-      >
-        {hr}:{min}:{sec}
-      </Typography>
-
-      {/* Reset */}
-      <IconButton
-        onClick={handleReset}
-        sx={{
-          color: "#42a5f5",
-        }}
-      >
-        <ReplayCircleFilledRoundedIcon fontSize="small" />
-      </IconButton>
-
-      <Box sx={{ flexGrow: 1 }} />
-
-      {/* Cancel / Close button */}
-      <IconButton
+        edge="start"
+        aria-label="Back to home"
         onClick={() => navigate("/home")}
+      >
+        <ArrowBackRoundedIcon />
+      </IconButton>
+      <Typography component="h1" sx={{ fontWeight: 600, fontSize: 18 }}>
+        Workout
+      </Typography>
+      <Box sx={{ flexGrow: 1 }} />
+      <Typography
+        role="timer"
         sx={{
-          color: "white",
+          fontWeight: 600,
+          fontSize: 20,
+          fontVariantNumeric: "tabular-nums",
+          // Poppins has no tabular digits, so reserve the width instead.
+          minWidth: 92,
+          color: isPlay ? "primary.main" : "text.primary",
         }}
       >
-        <CancelRoundedIcon fontSize="small" />
+        {formatTime(seconds)}
+      </Typography>
+      <IconButton
+        color="primary"
+        aria-label={isPlay ? "Pause stopwatch" : "Start stopwatch"}
+        onClick={handlePlayPause}
+      >
+        {isPlay ? <PauseRoundedIcon /> : <PlayArrowRoundedIcon />}
       </IconButton>
-    </Box>
+      <IconButton
+        edge="end"
+        aria-label="Reset stopwatch"
+        disabled={!seconds && !isPlay}
+        onClick={handleReset}
+      >
+        <ReplayRoundedIcon />
+      </IconButton>
+    </PageHeader>
   );
 };
 

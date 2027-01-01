@@ -1,195 +1,151 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { db } from "../../firebase/config";
-import dayjs from "dayjs";
+import { useCallback, useEffect, useRef, useState } from "react";
+import useUser from "../../services/useUser";
+import { saveDay } from "../../services/user-service";
+import {
+  chooseTodaySplit,
+  cleanNumber,
+  getExercises,
+  getToday,
+  getTodaySplit,
+} from "../../utilis/workout";
 
 const useTodaysWokout = () => {
-  const loggedInUserEmail = localStorage.getItem("USER_EMAIL");
-  const navigate = useNavigate();
+  const { user, error, isLoading, retry } = useUser();
 
   // MARK: States
-  const todaysTitleFormat = dayjs().format("dddd");
-  const [splitList, setSplitList] = useState([]);
-  const [workoutList, setWorkoutList] = useState([]);
-  const daysList = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-  ];
-  const [selectedDay, setSelectedDay] = useState(todaysTitleFormat);
+  const [details, setDetails] = useState(null);
+  const [selectedDay, setSelectedDay] = useState(getToday);
   const [selectedSplit, setSelectedSplit] = useState("");
-  const [selectedWorkout, setSelectedWorkout] = useState("");
-  const [workoutDetails, setWorkoutDetails] = useState({});
-  // console.log("==details", workoutDetails);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [saveStatus, setSaveStatus] = useState("idle"); // idle | saving | saved | error
 
-  // MARK: Firebase database fetch
-  const [dbCollections, setDbCollections] = useState([]);
-  // console.log("==db", dbCollections);
+  // The latest details, readable from save() without waiting for a render.
+  const detailsRef = useRef(null);
+  const unsavedRef = useRef(new Map()); // "split day" key -> [split, day]
+  const saveIdRef = useRef(0);
 
+  // Take the loaded data once; from then on this screen owns the edits.
   useEffect(() => {
-    fetchDbCollections({ mode: "initialFetch" });
+    if (!user || detailsRef.current) return;
+    detailsRef.current = user.details;
+    setDetails(user.details);
+    setSelectedSplit(getTodaySplit(user.details));
+  }, [user]);
+
+  // MARK: Save
+  const save = useCallback(async () => {
+    const pending = [...unsavedRef.current];
+    if (!pending.length) return;
+    unsavedRef.current.clear();
+    saveIdRef.current += 1;
+    const saveId = saveIdRef.current;
+    setSaveStatus("saving");
+
+    const results = await Promise.allSettled(
+      pending.map(([, [split, day]]) =>
+        saveDay(split, day, detailsRef.current[split][day])
+      )
+    );
+    results.forEach((result, i) => {
+      if (result.status === "rejected") {
+        console.error("Error saving workout:", result.reason);
+        unsavedRef.current.set(...pending[i]);
+      }
+    });
+    if (saveId === saveIdRef.current) {
+      setSaveStatus(
+        results.some(({ status }) => status === "rejected") ? "error" : "saved"
+      );
+    }
   }, []);
 
-  const fetchDbCollections = (props = {}) => {
-    const { mode = "" } = props;
-    const collectionRef = collection(db, "fit-track");
-    getDocs(collectionRef)
-      .then((snapshot) => {
-        let result = [];
-        snapshot.docs.forEach((doc) => {
-          result.push({ ...doc.data(), id: doc.id });
-        });
-        setDbCollections(result);
-        mode === "initialFetch" && handleInitialFetch(result);
-      })
-      .catch((err) => console.log("==err", err));
-  };
-
-  const handleInitialFetch = (result) => {
-    const loggedInuserDetails = result?.filter(
-      (row) => row?.EMAIL === loggedInUserEmail
-    );
-    // const selectedWorkoutSplit =
-    //   loggedInuserDetails?.[0]?.DETAILS?.["Push pull leg"];
-    // // setWorkoutDetails({[selectedWorkoutSplit]: selectedWorkoutSplit });
-    // setWorkoutDetails({ "Push pull leg": selectedWorkoutSplit });
-    const userSplitLists = Object.keys(loggedInuserDetails?.[0]?.DETAILS);
-    setSplitList(userSplitLists);
-    handleSelectSplitAutoCompleteOnChange(
-      userSplitLists?.[0],
-      loggedInuserDetails
-    );
-  };
+  // Fields save on blur, which does not fire on the browser's back gesture or
+  // when the phone is locked mid-edit.
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") save();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      save();
+    };
+  }, [save]);
 
   // MARK: Onchange
-  const repsOnChange = (props) => {
-    const { e, selectedWorkoutRepsObj, selectedWorkoutList, i } = props;
-    const typedValue = e?.target?.value?.toString() || "0";
-    const value =
-      typedValue === "0"
-        ? typedValue
-        : typedValue?.toString()?.replace(/^0+/, "");
-    selectedWorkoutRepsObj[`set${i + 1}Reps`] = value;
-    setWorkoutDetails((prev) => ({
-      ...prev,
-      [selectedSplit]: {
-        ...prev?.[selectedSplit],
-        [selectedDay]: {
-          workoutList: selectedWorkoutList?.map((row) => {
-            if (row?.name === selectedWorkout) {
-              return {
-                ...row,
-                reps: selectedWorkoutRepsObj,
-              };
-            } else {
-              return { ...row };
-            }
-          }),
-        },
-      },
-    }));
-  };
-
-  const weightsOnChange = (props) => {
-    const { e, selectedWorkoutWeightsObj, selectedWorkoutList, i } = props;
-    const typedValue = e?.target?.value?.toString() || "0";
-    const value =
-      typedValue === "0"
-        ? typedValue
-        : typedValue?.toString()?.replace(/^0+/, "");
-    selectedWorkoutWeightsObj[`set${i + 1}Weights`] = value;
-    setWorkoutDetails((prev) => ({
-      ...prev,
-      [selectedSplit]: {
-        ...prev?.[selectedSplit],
-        [selectedDay]: {
-          workoutList: selectedWorkoutList?.map((row) => {
-            if (row?.name === selectedWorkout) {
-              return {
-                ...row,
-                weights: selectedWorkoutWeightsObj,
-              };
-            } else {
-              return { ...row };
-            }
-          }),
-        },
-      },
-    }));
-  };
-  
-  const handleSelectSplitAutoCompleteOnChange = (newValue, userDetails) => {
-    setSelectedSplit(newValue);
-    const loggedInuserDetails =
-      userDetails ||
-      dbCollections?.filter((row) => row?.EMAIL === loggedInUserEmail);
-    const selectedWorkoutSplit = loggedInuserDetails?.[0]?.DETAILS?.[newValue];
-    setWorkoutDetails((prev) => ({
-      ...prev,
-      [newValue]: selectedWorkoutSplit,
-    }));
-    const todaysWorkoutList = selectedWorkoutSplit?.[
+  const updateExercise = (getChanges) => {
+    const workoutList = getExercises(
+      detailsRef.current,
+      selectedSplit,
       selectedDay
-    ]?.workoutList?.map((row) => row?.name);
-    setWorkoutList(todaysWorkoutList || []);
-    setSelectedWorkout(todaysWorkoutList?.[0]);
-  };
-
-  const handleDayOnChange = (newValue) => {
-    setSelectedDay(newValue);
-    const todaysWorkoutList = workoutDetails?.[selectedSplit]?.[
-      newValue
-    ]?.workoutList?.map((row) => row?.name);
-    setWorkoutList(todaysWorkoutList || []);
-    setSelectedWorkout(todaysWorkoutList?.[0]);
-  };
-
-  // MARK: Handle update
-  const handleUpdate = async () => {
-    const userDetails = dbCollections?.filter(
-      (row) => row?.EMAIL === loggedInUserEmail
+    ).map((row, i) =>
+      i === selectedIndex ? { ...row, ...getChanges(row) } : row
     );
-    try {
-      const userRef = doc(db, "fit-track", userDetails?.[0]?.id);
-      await updateDoc(userRef, {
-        DETAILS: {
-          ...userDetails?.[0]?.DETAILS,
-          ...workoutDetails,
-        },
-      });
-      fetchDbCollections();
-    } catch (error) {
-      console.error("Error updating user:", error);
-    }
+    const split = detailsRef.current[selectedSplit];
+    detailsRef.current = {
+      ...detailsRef.current,
+      [selectedSplit]: {
+        ...split,
+        [selectedDay]: { ...split[selectedDay], workoutList },
+      },
+    };
+    unsavedRef.current.set(JSON.stringify([selectedSplit, selectedDay]), [
+      selectedSplit,
+      selectedDay,
+    ]);
+    setDetails(detailsRef.current);
   };
+
+  const repsOnChange = (set, value) =>
+    updateExercise((row) => ({
+      reps: { ...row.reps, [`set${set}Reps`]: cleanNumber(value) },
+    }));
+
+  const weightsOnChange = (set, value) =>
+    updateExercise((row) => ({
+      weights: { ...row.weights, [`set${set}Weights`]: cleanNumber(value) },
+    }));
+
+  const notesOnChange = (notes) => updateExercise(() => ({ notes }));
+
+  const linksOnChange = (links) => {
+    updateExercise(() => ({ links }));
+    save();
+  };
+
+  const handleSplitOnChange = (split) => {
+    // Browsing another day should not change what is planned for today.
+    if (selectedDay === getToday()) chooseTodaySplit(split);
+    setSelectedSplit(split);
+    setSelectedIndex(0);
+  };
+
+  const handleDayOnChange = (day) => {
+    setSelectedDay(day);
+    setSelectedIndex(0);
+  };
+
+  const workoutList = getExercises(details, selectedSplit, selectedDay);
 
   return {
-    dbCollections,
-    setWorkoutList,
-    selectedDay,
-    handleUpdate,
-    setSelectedDay,
-    navigate,
-    splitList,
+    isLoading: isLoading || (!error && !details),
+    error,
+    retry,
+    splitList: Object.keys(details || {}),
     workoutList,
-    daysList,
-    workoutDetails,
+    exercise: workoutList[selectedIndex],
+    selectedDay,
     selectedSplit,
-    selectedWorkout,
-    setWorkoutDetails,
-    setSelectedSplit,
-    setSelectedWorkout,
-    loggedInUserEmail,
+    selectedIndex,
+    setSelectedIndex,
+    handleDayOnChange,
+    handleSplitOnChange,
     repsOnChange,
     weightsOnChange,
-    handleSelectSplitAutoCompleteOnChange,
-    handleDayOnChange,
+    notesOnChange,
+    linksOnChange,
+    handleUpdate: save,
+    saveStatus,
   };
 };
 

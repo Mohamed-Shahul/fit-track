@@ -1,111 +1,157 @@
-import { Box, Card, CardContent, Grid2, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Container,
+  Paper,
+  Skeleton,
+  Typography,
+} from "@mui/material";
+import { Link } from "react-router-dom";
 import useHome from "./useHome";
 import AppBarView from "../app-bar/app-bar-view";
-import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
+import ChipRow from "../common/chip-row";
+import LoadError from "../common/load-error";
+
+const PREVIEW_COUNT = 5;
+
+const cardStyle = { p: { xs: 2.5, sm: 3 }, border: 1, borderColor: "divider" };
+
+const TodayCard = ({ viewModel }) => {
+  const { isLoading, today, split, exercises, splitList, handleSplitOnChange } =
+    viewModel;
+  const splitCount = splitList.length;
+
+  if (isLoading) {
+    return (
+      <Paper sx={cardStyle} aria-busy="true">
+        <Skeleton width="40%" />
+        <Skeleton width="60%" height={36} />
+        <Skeleton variant="rounded" height={120} sx={{ my: 2 }} />
+        <Skeleton variant="rounded" height={44} />
+      </Paper>
+    );
+  }
+
+  const hasPlan = exercises.length > 0;
+  const extra = exercises.length - PREVIEW_COUNT;
+
+  return (
+    <Paper sx={cardStyle}>
+      {splitCount > 1 ? (
+        <Box sx={{ mb: 2.5 }}>
+          <ChipRow
+            label="Choose today's split"
+            options={splitList.map((name) => ({ value: name, label: name }))}
+            value={split}
+            onChange={handleSplitOnChange}
+          />
+        </Box>
+      ) : null}
+      <Typography color="text.secondary">{today}</Typography>
+      <Typography
+        component="h2"
+        sx={{ fontSize: 22, fontWeight: 600, overflowWrap: "anywhere" }}
+      >
+        {split || "No workout planned"}
+      </Typography>
+
+      {hasPlan ? (
+        <Box component="ul" sx={{ listStyle: "none", p: 0, my: 2 }}>
+          {exercises.slice(0, PREVIEW_COUNT).map((exercise, i) => (
+            <Box
+              component="li"
+              key={i}
+              sx={{
+                py: 1,
+                borderBottom: 1,
+                borderColor: "divider",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {exercise.name || "Unnamed exercise"}
+            </Box>
+          ))}
+          {extra > 0 ? (
+            <Box component="li" sx={{ pt: 1, color: "text.secondary" }}>
+              and {extra} more
+            </Box>
+          ) : null}
+        </Box>
+      ) : (
+        <Typography color="text.secondary" sx={{ mt: 1, mb: 2.5 }}>
+          {splitCount
+            ? `No exercises on ${today} in this split.`
+            : "Create a split to plan which exercises you do each day."}
+        </Typography>
+      )}
+
+      <Button
+        component={Link}
+        to={splitCount ? "/todays-workout" : "/create-workout"}
+        variant="contained"
+        fullWidth
+      >
+        {hasPlan
+          ? "Start workout"
+          : splitCount
+          ? "Open workouts"
+          : "Create a split"}
+      </Button>
+    </Paper>
+  );
+};
 
 const Home = () => {
   const viewModel = useHome();
-  const { items, navigate } = viewModel;
+  const { userName, error, retry, splitList } = viewModel;
+  const splitCount = splitList.length;
 
-  const viewButtons = (props) => {
-    const { title, url, icon: Icon } = props;
-    return (
-      <Card
-        sx={{
-          borderRadius: 2,
-          padding: "5px",
-          bgcolor: "#1976d2",
-          "&:hover": {
-            cursor: "pointer",
-          },
-        }}
-        onClick={() => navigate(url)}
-      >
-        <CardContent
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            alignItems: "center",
-            gap: 1,
-          }}
-        >
-          <Icon fontSize="large" sx={{ color: "white" }} />
-          <Typography
-            sx={{
-              fontFamily: "Poppins, sans-serif",
-              fontWeight: 400,
-              color: "white",
-              fontSize: 14,
-            }}
-          >
-            {title}
-          </Typography>
-        </CardContent>
-      </Card>
-    );
-  };
   return (
-    <Grid2
-      container
-      height="100vh"
-    >
-      <Grid2
-        size={{ xs: 12 }}
-        height="7%"
+    <>
+      <AppBarView />
+      <Container
+        component="main"
+        maxWidth="sm"
         sx={{
-          position: "sticky",
-          top: 0,
-          borderBottom: 1,
-          borderBottomColor: "gray",
-          px: 2,
+          py: { xs: 3, sm: 5 },
+          display: "flex",
+          flexDirection: "column",
+          gap: 2,
         }}
       >
-        <AppBarView caller="home" />
-      </Grid2>
+        <Typography variant="h1" sx={{ mb: 1, overflowWrap: "anywhere" }}>
+          {userName ? `Hi, ${userName}` : "Welcome back"}
+        </Typography>
 
-      <Grid2
-        size={{ xs: 12 }}
-        height="93%"
-        display="flex"
-        flexDirection="column"
-        justifyContent="top"
-        alignItems="center"
-        gap={2}
-      >
-        <Box maxWidth="100%" mt={{ xs: 5, md: 10 }}>
-          <Typography
-            color="white"
+        {error ? (
+          <LoadError onRetry={retry} />
+        ) : (
+          <TodayCard viewModel={viewModel} />
+        )}
+
+        {splitCount ? (
+          <Paper
             sx={{
-              fontFamily: "Poppins, sans-serif",
-              fontWeight: 500,
-              textAlign: "center",
-              fontSize: { xs: 20, md: 34 },
+              ...cardStyle,
               display: "flex",
-              justifyContent: "center",
               alignItems: "center",
+              justifyContent: "space-between",
+              gap: 2,
             }}
           >
-            Track your fitness goals
-            <TrendingUpRoundedIcon
-              sx={{ color: "#1976d2", fontSize: { xs: 25, md: 50 } }}
-            />
-          </Typography>
-        </Box>
-        <Box
-          maxWidth="100%"
-          display="flex"
-          flexDirection={{ xs: "column", md: "row" }}
-          justifyContent="center"
-          alignItems="center"
-          gap={2}
-        >
-          {items.map((items, i) => (
-            <Box minWidth={{ xs: "100%", md: "" }}>{viewButtons(items)}</Box>
-          ))}
-        </Box>
-      </Grid2>
-    </Grid2>
+            <Box>
+              <Typography variant="h2">Your splits</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {splitCount} saved
+              </Typography>
+            </Box>
+            <Button component={Link} to="/create-workout" variant="outlined">
+              Create or edit
+            </Button>
+          </Paper>
+        ) : null}
+      </Container>
+    </>
   );
 };
 

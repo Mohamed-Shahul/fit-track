@@ -1,252 +1,200 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import {useEffect, useState} from "react";
-import {useNavigate} from "react-router-dom";
-import dayjs from "dayjs";
-import {collection, doc, getDocs, updateDoc} from "firebase/firestore";
-import {db} from "../../firebase/config";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import useUser from "../../services/useUser";
+import { deleteSplit, saveSplit } from "../../services/user-service";
+import {
+  createExercise,
+  DAYS,
+  getExercises,
+  getToday,
+} from "../../utilis/workout";
+
+const emptySplit = (splitName) => ({
+  splitName,
+  ...Object.fromEntries(DAYS.map((day) => [day, {}])),
+});
 
 const useCreateWorkout = () => {
-  const loggedInUserEmail = localStorage.getItem("USER_EMAIL");
   const navigate = useNavigate();
+  const { user, error: loadError, isLoading: isLoadingUser, retry } = useUser();
 
   // MARK: States
-  const [isDelete, setIsDelete] = useState({state: false, index: 0});
+  const [isDelete, setIsDelete] = useState({ state: false });
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingDelete, setIsLoadingDelete] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const [radioButtonValue, setRadioButtonValue] = useState("create");
-  const [splitList, setSplitList] = useState([]);
-  const [selectedDay, setSelectedDay] = useState(dayjs().format("dddd"));
+  const [selectedDay, setSelectedDay] = useState(getToday);
   const [selectedSplit, setSelectedSplit] = useState("");
   const [workoutDetails, setWorkoutDetails] = useState({});
-  const defaultWorkoutDetailsState = {
-    splitName: "",
-    Monday: {},
-    Tuesday: {},
-    Wednesday: {},
-    Thursday: {},
-    Friday: {},
-    Saturday: {},
-    Sunday: {},
-  };
-  const days = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-  ];
-  // console.log("==details", workoutDetails);
-
-  // MARK: Firebase database fetch
-  const [dbCollections, setDbCollections] = useState([]);
-  useEffect(() => {
-    const collectionRef = collection(db, "fit-track");
-    getDocs(collectionRef)
-      .then((snapshot) => {
-        let result = [];
-        snapshot.docs.forEach((doc) => {
-          result.push({...doc.data(), id: doc.id});
-        });
-        setDbCollections(result);
-      })
-      .catch((err) => console.log("==err", err));
-  }, []);
-  // console.log("==db", dbCollections);
-
-  // MARK: Handle drag and drop
   const [draggedIndex, setDraggedIndex] = useState(null);
-  const handleDragStart = (index) => {
-    setDraggedIndex(index);
-  };
-  const handleDragOver = (e) => {
-    e.preventDefault();
-  };
-  const handleDrop = (index) => {
-    const newItems = [
-      ...workoutDetails?.[selectedSplit]?.[selectedDay]?.workoutList,
-    ];
-    const draggedItem = newItems.splice(draggedIndex, 1)[0];
-    newItems.splice(index, 0, draggedItem);
-    setWorkoutDetails((prev) => ({
-      ...prev,
-      [selectedSplit]: {
-        ...prev?.[selectedSplit],
-        [selectedDay]: {
-          workoutList: newItems,
+
+  const savedDetails = user?.details || {};
+  const splitList = Object.keys(savedDetails);
+  const workoutList = getExercises(workoutDetails, selectedSplit, selectedDay);
+
+  // MARK: Handle workout list
+  const updateWorkoutList = (getList) => {
+    setErrorMsg("");
+    setWorkoutDetails((prev) => {
+      const split = prev[selectedSplit] || emptySplit(selectedSplit);
+      const list = getList(split[selectedDay]?.workoutList || []);
+      return {
+        ...prev,
+        [selectedSplit]: {
+          ...split,
+          [selectedDay]: { ...split[selectedDay], workoutList: list },
         },
-      },
-    }));
+      };
+    });
+  };
+
+  const handleAddWorkout = () =>
+    updateWorkoutList((list) => [...list, createExercise()]);
+
+  const handleRemoveWorkout = (index) => {
+    updateWorkoutList((list) => list.filter((_, i) => i !== index));
+    setIsDelete({ state: false });
+  };
+
+  const handleWorkoutOnChange = (e, index) => {
+    const name = e.target.value;
+    updateWorkoutList((list) =>
+      list.map((row, i) => (i === index ? { ...row, name } : row))
+    );
+  };
+
+  const handleLinksOnChange = (index, links) =>
+    updateWorkoutList((list) =>
+      list.map((row, i) => (i === index ? { ...row, links } : row))
+    );
+
+  const handleMoveWorkout = (from, to) => {
+    if (from === to || to < 0 || to >= workoutList.length) return;
+    updateWorkoutList((list) => {
+      const next = [...list];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    });
+  };
+
+  const handleDrop = (index) => {
+    if (draggedIndex !== null) handleMoveWorkout(draggedIndex, index);
     setDraggedIndex(null);
   };
 
-  // MARK: Handle Workout list
-  const handleAddWorkout = () => {
-    const prevList = [
-      ...(workoutDetails?.[selectedSplit]?.[selectedDay]?.workoutList || []),
-    ];
-    setWorkoutDetails((prev) => ({
-      ...prev,
-      [selectedSplit]: {
-        ...prev?.[selectedSplit],
-        [selectedDay]: {
-          workoutList: [
-            ...prevList,
-            {
-              name: "",
-              notes: "",
-              reps: {set1Reps: 0, set2Reps: 0, set3Reps: 0, set4Reps: 0},
-              weights: {
-                set1Weights: 0,
-                set2Weights: 0,
-                set3Weights: 0,
-                set4Weights: 0,
-              },
-            },
-          ],
-        },
-      },
-    }));
-  };
-
-  const handleRemoveWorkout = (i) => {
-    const filteredList = workoutDetails?.[selectedSplit]?.[
-      selectedDay
-    ]?.workoutList?.filter((row, rowIndex) => rowIndex !== i);
-    setWorkoutDetails((prev) => ({
-      ...prev,
-      [selectedSplit]: {
-        ...prev?.[selectedSplit],
-        [selectedDay]: {
-          workoutList: filteredList,
-        },
-      },
-    }));
-    setIsDelete((prev) => ({
-      ...prev,
-      state: false,
-    }));
-  };
-
-  const handleWorkoutOnChange = (e, i) => {
-    const value = e?.target?.value;
-    const tempList = [
-      ...workoutDetails?.[selectedSplit]?.[selectedDay]?.workoutList,
-    ];
-    tempList[i].name = value;
-    setWorkoutDetails((prev) => ({
-      ...prev,
-      [selectedSplit]: {
-        ...prev?.[selectedSplit],
-        [selectedDay]: {
-          workoutList: tempList,
-        },
-      },
-    }));
-  };
-
-  // MARK: Handle edit radio fetch details
-  const handleEditRadioFetch = (value) => {
-    setRadioButtonValue(value);
+  // MARK: Handle split selection
+  const handleModeOnChange = (mode) => {
+    setRadioButtonValue(mode);
     setSelectedSplit("");
     setWorkoutDetails({});
-    if (value === "edit") {
-      const userDetails = dbCollections?.filter(
-        (row) => row?.EMAIL === loggedInUserEmail
-      );
-      const splitDetailsList = Object.keys(userDetails?.[0]?.DETAILS);
-      setSplitList(splitDetailsList);
-    }
+    setErrorMsg("");
   };
 
-  const handleSplitSelectionFetch = (value) => {
-    setSelectedSplit(value);
-    const loggedInuserDetails = dbCollections?.filter(
-      (row) => row?.EMAIL === loggedInUserEmail
-    );
-    const selectedWorkoutSplit = loggedInuserDetails?.[0]?.DETAILS?.[value];
+  // Renaming carries the exercises already entered over to the new name.
+  const handleSplitNameOnChange = (name) => {
+    setErrorMsg("");
+    setWorkoutDetails((prev) => ({
+      [name]: {
+        ...(prev[selectedSplit] || emptySplit(name)),
+        splitName: name,
+      },
+    }));
+    setSelectedSplit(name);
+  };
+
+  const handleSplitSelectionFetch = (split) => {
+    setErrorMsg("");
+    setSelectedSplit(split);
     setWorkoutDetails((prev) => ({
       ...prev,
-      [value]: selectedWorkoutSplit,
+      [split]: prev[split] || savedDetails[split],
     }));
-  };
-
-  const handleDeleteSplit = async () => {
-    setIsDelete((prev) => ({
-      ...prev,
-      state: false,
-    }));
-    setIsLoadingDelete(true);
-    const userDetails = dbCollections?.filter(
-      (row) => row?.EMAIL === loggedInUserEmail
-    );
-    try {
-      const userRef = doc(db, "fit-track", userDetails?.[0]?.id);
-      const {[selectedSplit]: removed, ...restDetails} = userDetails[0].DETAILS;
-      await updateDoc(userRef, {
-        DETAILS: {
-          ...restDetails,
-        },
-      });
-      setIsLoadingDelete(false);
-      navigate("/home");
-    } catch (error) {
-      setIsLoading(false);
-      console.error("Error deleting user:", error);
-    }
   };
 
   // MARK: Handle save
-  const handleSaveWorkout = async () => {
-    setIsLoading(true);
-    const userDetails = dbCollections?.filter(
-      (row) => row?.EMAIL === loggedInUserEmail
+  const findProblem = (name) => {
+    if (!name) return "Enter a split name.";
+    if (radioButtonValue === "create" && splitList.includes(name)) {
+      return `You already have a split called "${name}". Choose Edit to change it.`;
+    }
+    const unnamedDay = DAYS.find((day) =>
+      getExercises(workoutDetails, selectedSplit, day).some(
+        (row) => !row.name?.trim()
+      )
     );
+    if (unnamedDay) return `Name or remove the empty exercise on ${unnamedDay}.`;
+    if (!navigator.onLine) return "You are offline. Reconnect to save.";
+    return "";
+  };
+
+  const handleSaveWorkout = async () => {
+    const isCreate = radioButtonValue === "create";
+    const name = isCreate ? selectedSplit.trim() : selectedSplit;
+    const problem = findProblem(name);
+    setErrorMsg(problem);
+    if (problem) return;
+
+    setIsLoading(true);
     try {
-      const userRef = doc(db, "fit-track", userDetails?.[0]?.id);
-      await updateDoc(userRef, {
-        DETAILS: {
-          ...userDetails?.[0]?.DETAILS,
-          [selectedSplit]: workoutDetails?.[selectedSplit],
-        },
-      });
-      setIsLoading(false);
+      const split = workoutDetails[selectedSplit];
+      await saveSplit(name, isCreate ? { ...split, splitName: name } : split);
       navigate("/home");
     } catch (error) {
+      console.error("Error saving split:", error);
+      setErrorMsg("The split could not be saved. Try again.");
       setIsLoading(false);
-      console.error("Error updating user:", error);
+    }
+  };
+
+  const handleDeleteSplit = async () => {
+    setIsDelete({ state: false });
+    if (!navigator.onLine) {
+      setErrorMsg("You are offline. Reconnect to delete.");
+      return;
+    }
+    setErrorMsg("");
+    setIsLoadingDelete(true);
+    try {
+      await deleteSplit(selectedSplit);
+      navigate("/home");
+    } catch (error) {
+      console.error("Error deleting split:", error);
+      setErrorMsg("The split could not be deleted. Try again.");
+      setIsLoadingDelete(false);
     }
   };
 
   return {
-    handleDeleteSplit,
-    days,
-    handleAddWorkout,
-    handleRemoveWorkout,
     navigate,
-    workoutDetails,
-    handleWorkoutOnChange,
-    setWorkoutDetails,
-    handleSaveWorkout,
-    radioButtonValue,
-    setRadioButtonValue,
-    selectedDay,
-    setSelectedDay,
-    splitList,
-    setSplitList,
-    selectedSplit,
-    setSelectedSplit,
-    handleEditRadioFetch,
-    handleSplitSelectionFetch,
-    defaultWorkoutDetailsState,
+    loadError,
+    isLoadingUser,
+    retry,
+    errorMsg,
     isDelete,
     setIsDelete,
     isLoading,
     isLoadingDelete,
-    handleDragStart,
-    handleDragOver,
+    radioButtonValue,
+    splitList,
+    workoutDetails,
+    setWorkoutDetails,
+    workoutList,
+    selectedDay,
+    setSelectedDay,
+    selectedSplit,
+    handleModeOnChange,
+    handleSplitNameOnChange,
+    handleSplitSelectionFetch,
+    handleAddWorkout,
+    handleRemoveWorkout,
+    handleWorkoutOnChange,
+    handleLinksOnChange,
+    handleMoveWorkout,
+    setDraggedIndex,
     handleDrop,
+    handleSaveWorkout,
+    handleDeleteSplit,
   };
 };
 

@@ -1,81 +1,73 @@
-import { Box, Grid2 } from "@mui/material";
+import { Alert, Container, Skeleton } from "@mui/material";
 import useCreateWorkout from "./useCreateWorkout";
-import useUiComponentStyles from "../custom-hook/useUiComponentStyles";
-import DeleteDialog from "./delete-dialog";
+import ConfirmDialog from "../common/confirm-dialog";
+import LoadError from "../common/load-error";
 import WorkoutListView from "./views/workout-list-view";
 import SplitSetupPanel from "./views/split-setup-panel";
 import TopBar from "./views/top-bar/top-bar-view";
 
 const CreateWorkoutPlan = () => {
-  const { scrollBarStyle } = useUiComponentStyles();
   const viewModel = useCreateWorkout();
-  const { isDelete, setIsDelete, handleRemoveWorkout, handleDeleteSplit } =
-    viewModel;
+  const {
+    loadError,
+    isLoadingUser,
+    retry,
+    errorMsg,
+    isDelete,
+    setIsDelete,
+    handleRemoveWorkout,
+    handleDeleteSplit,
+  } = viewModel;
+  const isSplit = isDelete.path === "split";
+
+  const content = () => {
+    if (loadError) return <LoadError onRetry={retry} />;
+    if (isLoadingUser) {
+      return (
+        <>
+          <Skeleton variant="rounded" height={56} />
+          <Skeleton variant="rounded" height={64} />
+          <Skeleton variant="rounded" height={240} />
+        </>
+      );
+    }
+    return (
+      <>
+        {errorMsg ? <Alert severity="error">{errorMsg}</Alert> : null}
+        <SplitSetupPanel viewModel={viewModel} />
+        <WorkoutListView viewModel={viewModel} />
+      </>
+    );
+  };
 
   return (
-    <Grid2
-      container
-      height="100vh"
-      overflow="hidden"
-      rowGap={1}
-      position="relative"
-      alignContent="flex-start"
-    >
-      <Grid2
-        size={{ xs: 12 }}
-        height="7%"
-        sx={{
-          position: "sticky",
-          top: 0,
-          borderBottom: 1,
-          borderBottomColor: "gray",
-          px: 2,
-        }}
+    <>
+      <TopBar viewModel={viewModel} />
+      <Container
+        component="main"
+        maxWidth="sm"
+        aria-busy={isLoadingUser}
+        sx={{ py: 2.5, display: "flex", flexDirection: "column", gap: 2.5 }}
       >
-        <TopBar viewModel={viewModel}  />
-      </Grid2>
+        {content()}
+      </Container>
 
-      <Grid2
-        size={{ xs: 12 }}
-        alignContent="center"
-        height={{ xs: "10%", md: "7%" }}
-      >
-        <SplitSetupPanel viewModel={viewModel} />
-      </Grid2>
-
-      <Grid2 size={{ xs: 12 }} height={{ xs: "70%", md: "60%" }}>
-        <Box
-          sx={{
-            maxWidth: "100%",
-            maxHeight: "100%",
-            overflow: "auto",
-            overflowX: "hidden",
-            px: 2,
-            py: 2,
-            ...scrollBarStyle,
-          }}
-        >
-          <WorkoutListView viewModel={viewModel} />
-        </Box>
-      </Grid2>
-
-      {isDelete?.state ? (
-        <DeleteDialog
-          open={isDelete?.state}
-          setOpen={setIsDelete}
-          title={isDelete?.title}
-          handleConfirm={() => {
-            if (isDelete?.path === "split") {
-              handleDeleteSplit();
-            } else {
-              handleRemoveWorkout(isDelete?.index);
-            }
-          }}
-        />
-      ) : (
-        <></>
-      )}
-    </Grid2>
+      <ConfirmDialog
+        open={isDelete.state}
+        title={`Delete ${isDelete.title || "this exercise"}?`}
+        text={
+          isSplit
+            ? "This removes the split with all its exercises, weights and notes."
+            : "Its weights and notes are removed when you save the split."
+        }
+        confirmLabel="Delete"
+        color="error"
+        onClose={() => setIsDelete((prev) => ({ ...prev, state: false }))}
+        onConfirm={() =>
+          isSplit ? handleDeleteSplit() : handleRemoveWorkout(isDelete.index)
+        }
+      />
+    </>
   );
 };
 
