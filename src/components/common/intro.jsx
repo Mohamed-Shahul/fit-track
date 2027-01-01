@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Box, Button, Typography } from "@mui/material";
+import Brand from "./brand";
 import Quote from "./quote";
 import StarPattern from "./star-pattern";
 import { QUOTES } from "../../quotes";
@@ -48,7 +49,12 @@ const Intro = ({ onDone }) => {
       }}
     >
       <StarPattern />
+      <Brand
+        size={{ xs: 34, sm: 44 }}
+        sx={{ position: "relative", animation: "rise 600ms backwards" }}
+      />
       <Typography
+        align="center"
         color="text.secondary"
         sx={{ position: "relative", animation: "rise 600ms backwards" }}
       >
