@@ -17,20 +17,6 @@ const Quote = ({ quote }) => (
       {quote.arabic}
     </Typography>
     <Typography
-      lang="ta"
-      sx={{
-        mt: 2,
-        mx: "auto",
-        maxWidth: 680,
-        fontFamily: "'Noto Sans Tamil', 'Tamil Sangam MN', sans-serif",
-        fontSize: 18,
-        lineHeight: 1.75,
-        textWrap: "balance",
-      }}
-    >
-      {quote.tamil}
-    </Typography>
-    <Typography
       color="text.secondary"
       sx={{
         mt: 2,
