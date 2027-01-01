@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Box, Button, Typography } from "@mui/material";
+import Brand from "./brand";
+import LetterText from "./letter-text";
 import Quote from "./quote";
 import StarPattern from "./star-pattern";
 import { QUOTES } from "../../quotes";
 
-const SHOW_MS = 6500;
+const SHOW_MS = 8500;
 const FADE_MS = 400;
 
 /** The opening screen, shown on every load or refresh. The app keeps loading behind it. */
@@ -48,23 +50,27 @@ const Intro = ({ onDone }) => {
       }}
     >
       <StarPattern />
-      <Typography
-        color="text.secondary"
+      <Brand
+        size={{ xs: 34, sm: 44 }}
         sx={{ position: "relative", animation: "rise 600ms backwards" }}
+      />
+      <Typography
+        align="center"
+        color="text.secondary"
+        sx={{ position: "relative" }}
       >
-        Make your intention for Allah alone
+        <LetterText>Make your intention for Allah alone</LetterText>
       </Typography>
       <Box
         sx={{
           position: "relative",
           maxWidth: 820,
-          animation: "rise 900ms 200ms ease-out backwards",
         }}
       >
         <Quote quote={quote} />
       </Box>
       <Button autoFocus onClick={leave} sx={{ position: "relative" }}>
-        Continue
+        <LetterText>Continue</LetterText>
       </Button>
     </Box>
   );

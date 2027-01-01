@@ -1,18 +1,40 @@
 import { alpha, createTheme } from "@mui/material/styles";
 
-const text = "#f2f5f8";
-const line = "rgba(255, 255, 255, 0.1)";
+const MODES = {
+  dark: {
+    text: "#f2f5f8",
+    textSecondary: "#a3afbd",
+    line: "rgba(255, 255, 255, 0.1)",
+    fieldLine: "rgba(255, 255, 255, 0.16)",
+    onPrimary: "#0a0f14",
+    error: "#ff6b6b",
+    success: "#4cc38a",
+  },
+  light: {
+    text: "#10231c",
+    textSecondary: "#50635b",
+    line: "rgba(4, 84, 60, 0.16)",
+    fieldLine: "rgba(4, 84, 60, 0.3)",
+    onPrimary: "#ffffff",
+    error: "#c62828",
+    success: "#067a58",
+  },
+};
 
 /** Builds the MUI theme for one entry of THEME_COLORS. */
-const createAppTheme = ({ primary, background, surface, field }) =>
-  createTheme({
+const createAppTheme = (color) => {
+  const { mode = "dark", primary, background, surface, field } = color;
+  const { text, textSecondary, line, fieldLine, onPrimary, error, success } =
+    MODES[mode];
+
+  return createTheme({
     palette: {
-      mode: "dark",
-      primary: { main: primary, contrastText: "#0a0f14" },
-      error: { main: "#ff6b6b" },
-      success: { main: "#4cc38a" },
+      mode,
+      primary: { main: primary, contrastText: onPrimary },
+      error: { main: error },
+      success: { main: success },
       background: { default: background, paper: surface },
-      text: { primary: text, secondary: "#a3afbd" },
+      text: { primary: text, secondary: textSecondary },
       divider: line,
     },
     shape: { borderRadius: 16 },
@@ -69,7 +91,7 @@ const createAppTheme = ({ primary, background, surface, field }) =>
             borderRadius: 12,
             backgroundColor: field,
             "& .MuiOutlinedInput-notchedOutline": {
-              borderColor: "rgba(255, 255, 255, 0.16)",
+              borderColor: fieldLine,
             },
           },
           // Stops browser autofill from painting the field white.
@@ -95,5 +117,6 @@ const createAppTheme = ({ primary, background, surface, field }) =>
       },
     },
   });
+};
 
 export default createAppTheme;

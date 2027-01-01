@@ -4,14 +4,15 @@ import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import PauseRoundedIcon from "@mui/icons-material/PauseRounded";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
+import LetterText from "../common/letter-text";
 import Quote from "../common/quote";
 import StarPattern from "../common/star-pattern";
 import { QUOTES } from "../../quotes";
 import Reveal from "./reveal";
 
-const ROTATE_MS = 9000;
+const ROTATE_MS = 11000;
 
-const QuotesSection = () => {
+const QuotesSection = ({ start }) => {
   const [index, setIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(
     () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
@@ -52,15 +53,19 @@ const QuotesSection = () => {
             align="center"
             sx={{ textWrap: "balance" }}
           >
-            Do it for Allah, then rely on Him
+            <LetterText start={start}>
+              Do it for Allah, then rely on Him
+            </LetterText>
           </Typography>
           <Typography
             align="center"
             color="text.secondary"
             sx={{ mt: 1.5, mb: 5, mx: "auto", maxWidth: 520 }}
           >
-            Before you train, work or begin anything, make your intention for
-            Allah alone.
+            <LetterText start={start} delay={900}>
+              Before you train, work or begin anything, make your intention for
+              Allah alone.
+            </LetterText>
           </Typography>
 
           {/* Quotes share one cell, so the height never jumps between them. */}
@@ -82,7 +87,7 @@ const QuotesSection = () => {
                       : "opacity 400ms, transform 0ms 400ms, visibility 0ms 400ms",
                   }}
                 >
-                  <Quote quote={quote} />
+                  <Quote quote={quote} animate={isCurrent} start={start} />
                 </Box>
               );
             })}

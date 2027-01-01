@@ -1,4 +1,11 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import PageHeader from "./components/common/page-header";
 import useTodaysWokout from "./components/todays-workout/useTodayWorkout";
 import {
   authenticate,
@@ -10,7 +17,12 @@ import {
 } from "./services/user-service";
 import { getLinks, normalizeUrl } from "./utilis/links";
 import createAppTheme from "./theme";
-import { getSavedColor, saveColor, THEME_COLORS } from "./theme-colors";
+import {
+  DEFAULT_COLOR,
+  getSavedColor,
+  saveColor,
+  THEME_COLORS,
+} from "./theme-colors";
 import { getContrastRatio } from "@mui/material/styles";
 import * as queries from "./firebase/queries";
 import {
@@ -104,12 +116,14 @@ test("links must be web addresses", () => {
   expect(getLinks({})).toEqual([]);
 });
 
-test("the theme colour is remembered, and a bad value falls back to blue", () => {
-  expect(getSavedColor()).toBe("blue");
+test("the theme colour is remembered, and a bad value falls back to the izorb theme", () => {
+  expect(DEFAULT_COLOR).toBe("izorb");
+  localStorage.setItem("THEME_COLOR", "blue"); // saved before the rebrand
+  expect(getSavedColor()).toBe(DEFAULT_COLOR);
   saveColor("mint");
   expect(getSavedColor()).toBe("mint");
   saveColor("constructor");
-  expect(getSavedColor()).toBe("blue");
+  expect(getSavedColor()).toBe(DEFAULT_COLOR);
 });
 
 test.each(Object.keys(THEME_COLORS))("%s theme is readable", (color) => {
@@ -212,4 +226,26 @@ describe("workout logging", () => {
     unmount();
     await waitFor(() => expect(queries.writeDetails).toHaveBeenCalledTimes(1));
   });
+});
+
+test("the top bar follows the visible area when the keyboard opens", () => {
+  const viewport = Object.assign(new EventTarget(), { offsetTop: 0, scale: 1 });
+  window.visualViewport = viewport;
+  const move = (values) => {
+    Object.assign(viewport, values);
+    viewport.dispatchEvent(new Event("scroll"));
+  };
+  const { unmount } = render(<PageHeader>Workout</PageHeader>);
+  const bar = screen.getByRole("banner");
+
+  move({ offsetTop: 180 });
+  expect(bar.style.transform).toBe("translateY(180px)");
+  move({ offsetTop: 0 });
+  expect(bar.style.transform).toBe("");
+  move({ offsetTop: 90, scale: 2 }); // pinch zoom, not the keyboard
+  expect(bar.style.transform).toBe("");
+
+  unmount();
+  expect(() => move({ offsetTop: 50, scale: 1 })).not.toThrow();
+  delete window.visualViewport;
 });

@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { Box, Button, Container, Typography } from "@mui/material";
 import { Link } from "react-router-dom";
-import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
+import Brand from "../common/brand";
+import LetterText from "../common/letter-text";
 import LiftingDemo from "./lifting-demo";
 import QuotesSection from "./quotes-section";
 import Reveal from "./reveal";
@@ -39,26 +40,25 @@ const LandingView = ({ paused }) => {
   return (
     <Box sx={{ bgcolor: "background.default" }}>
       <Box
-        sx={{
-          backgroundImage: {
-            xs: `${shade}, url(${platesMobile})`,
-            md: `${shade}, url(${plates})`,
-          },
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
+        sx={({ palette }) =>
+          palette.mode === "dark" && {
+            backgroundImage: {
+              xs: `${shade}, url(${platesMobile})`,
+              md: `${shade}, url(${plates})`,
+            },
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }
+        }
       >
         <Container
           component="header"
           maxWidth="lg"
           sx={{ minHeight: 76, display: "flex", alignItems: "center", gap: 1 }}
         >
-          <FitnessCenterRoundedIcon color="primary" />
-          <Typography variant="h3" component="p" sx={{ flexGrow: 1 }}>
-            Fit Track
-          </Typography>
+          <Brand sx={{ mr: "auto" }} />
           <Button component={Link} to="/login" color="inherit">
-            Log in
+            <LetterText start={!paused}>Log in</LetterText>
           </Button>
         </Container>
 
@@ -86,7 +86,9 @@ const LandingView = ({ paused }) => {
                 textWrap: "balance",
               }}
             >
-              Lift a little more than last time
+              <LetterText start={!paused}>
+                Lift a little more than last time
+              </LetterText>
             </Typography>
             <Typography
               sx={{
@@ -94,11 +96,14 @@ const LandingView = ({ paused }) => {
                 mb: 4,
                 maxWidth: 460,
                 fontSize: 18,
-                color: "#c9d2dc",
+                color: ({ palette }) =>
+                  palette.mode === "dark" ? "#c9d2dc" : "text.secondary",
               }}
             >
-              Fit Track remembers your reps and weights, so you always know what
-              to beat.
+              <LetterText start={!paused} delay={900}>
+                izorb FitTrack remembers your reps and weights, so you always
+                know what to beat.
+              </LetterText>
             </Typography>
             <Button
               component={Link}
@@ -106,14 +111,16 @@ const LandingView = ({ paused }) => {
               variant="contained"
               sx={{ px: 4, width: { xs: "100%", sm: "auto" } }}
             >
-              Create an account
+              <LetterText start={!paused} delay={1900}>
+                Create an account
+              </LetterText>
             </Button>
           </Box>
           <LiftingDemo paused={paused} />
         </Container>
       </Box>
 
-      <QuotesSection />
+      <QuotesSection start={!paused} />
 
       <Container
         component="section"
@@ -128,9 +135,15 @@ const LandingView = ({ paused }) => {
         {FEATURES.map(({ title, text }, i) => (
           <Reveal key={title} delay={i * 90}>
             <Typography variant="h2" sx={{ mb: 1 }}>
-              {title}
+              <LetterText start={!paused} delay={i * 90}>
+                {title}
+              </LetterText>
             </Typography>
-            <Typography color="text.secondary">{text}</Typography>
+            <Typography color="text.secondary">
+              <LetterText start={!paused} delay={400 + i * 90}>
+                {text}
+              </LetterText>
+            </Typography>
           </Reveal>
         ))}
       </Container>
@@ -154,7 +167,9 @@ const LandingView = ({ paused }) => {
             }}
           >
             <Typography variant="h1" component="h2">
-              Ready for your next session?
+              <LetterText start={!paused}>
+                Ready for your next session?
+              </LetterText>
             </Typography>
             <Button
               component={Link}
@@ -162,7 +177,9 @@ const LandingView = ({ paused }) => {
               variant="outlined"
               sx={{ px: 4, flexShrink: 0 }}
             >
-              Create an account
+              <LetterText start={!paused} delay={800}>
+                Create an account
+              </LetterText>
             </Button>
           </Box>
         </Reveal>

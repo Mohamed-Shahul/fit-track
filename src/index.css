@@ -1,19 +1,25 @@
 html {
-  --page-bg: #0b0f14; /* replaced by the chosen theme colour */
+  /* Both are replaced by the chosen theme. */
+  --page-bg: #ffffff;
+  --page-text: #10231c;
   background-color: var(--page-bg);
+  color-scheme: light;
+}
+
+html[data-mode="dark"] {
   color-scheme: dark;
 }
 
 body {
   margin: 0;
   font-family: Poppins, system-ui, sans-serif;
-  color: #f2f5f8;
+  color: var(--page-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* A fixed layer, so the photo is not repainted while the page scrolls. */
-body::before {
+/* Dark themes only. A fixed layer, so the photo is not repainted while scrolling. */
+html[data-mode="dark"] body::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -23,7 +29,7 @@ body::before {
 }
 
 @media (max-width: 900px) {
-  body::before {
+  html[data-mode="dark"] body::before {
     background-image: linear-gradient(
         color-mix(in srgb, var(--page-bg) 72%, transparent),
         color-mix(in srgb, var(--page-bg) 94%, transparent)
@@ -37,6 +43,20 @@ body::before {
     opacity: 0;
     transform: translateY(14px);
   }
+}
+
+@keyframes letter {
+  from {
+    opacity: 0;
+  }
+}
+
+.letter {
+  animation: letter 220ms ease-out backwards;
+}
+
+.letter-waiting {
+  opacity: 0;
 }
 
 @keyframes slide-in {

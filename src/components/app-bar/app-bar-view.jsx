@@ -10,10 +10,10 @@ import {
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import AccountCircleRoundedIcon from "@mui/icons-material/AccountCircleRounded";
-import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import PaletteRoundedIcon from "@mui/icons-material/PaletteRounded";
 import ThemeDialog from "./theme-dialog";
+import Brand from "../common/brand";
 import PageHeader from "../common/page-header";
 import ConfirmDialog from "../common/confirm-dialog";
 import { logout } from "../../utilis/auth";
@@ -26,12 +26,10 @@ const AppBarView = () => {
 
   return (
     <PageHeader>
-      <FitnessCenterRoundedIcon color="primary" />
-      <Typography variant="h3" component="p" sx={{ flexGrow: 1 }}>
-        Fit Track
-      </Typography>
+      <Brand sx={{ mr: "auto" }} />
       <IconButton
         edge="end"
+        color="primary"
         aria-label="Account"
         aria-haspopup="menu"
         onClick={(e) => setAnchorEl(e.currentTarget)}
@@ -81,7 +79,7 @@ const AppBarView = () => {
 
       <ConfirmDialog
         open={isLogOut}
-        title="Log out of Fit Track?"
+        title="Log out of izorb FitTrack?"
         confirmLabel="Log out"
         onClose={() => setIsLogOut(false)}
         onConfirm={() => {

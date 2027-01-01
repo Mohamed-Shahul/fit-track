@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Alert, Box, Link, Paper, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
-import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
+import Brand from "./brand";
 import { preloadDatabase } from "../../services/user-service";
 
 const AuthLayout = (props) => {
@@ -23,16 +23,11 @@ const AuthLayout = (props) => {
             color: "inherit",
             textDecoration: "none",
             display: "flex",
-            alignItems: "center",
             justifyContent: "center",
-            gap: 1.25,
             mb: 3,
           }}
         >
-          <FitnessCenterRoundedIcon color="primary" />
-          <Typography variant="h2" component="p">
-            Fit Track
-          </Typography>
+          <Brand size={{ xs: 32, sm: 36 }} />
         </Box>
         <Paper
           component="form"

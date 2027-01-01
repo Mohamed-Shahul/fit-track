@@ -24,7 +24,7 @@ const ThemeDialog = ({ open, onClose }) => {
           value={color}
           onChange={(e) => setColor(e.target.value)}
         >
-          {Object.entries(THEME_COLORS).map(([key, { label, primary }]) => (
+          {Object.entries(THEME_COLORS).map(([key, { label, primary, background }]) => (
             <FormControlLabel
               key={key}
               value={key}
@@ -37,7 +37,9 @@ const ThemeDialog = ({ open, onClose }) => {
                       width: 32,
                       height: 32,
                       borderRadius: "50%",
-                      bgcolor: primary,
+                      border: 1,
+                      borderColor: "divider",
+                      background: `linear-gradient(135deg, ${primary} 50%, ${background} 50%)`,
                     }}
                   />
                   {label}
