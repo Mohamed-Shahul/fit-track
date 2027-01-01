@@ -20,12 +20,15 @@ const ThemeColorProvider = ({ children }) => {
 
   // The page background and the phone's status bar sit outside MUI's theme.
   useLayoutEffect(() => {
-    const { background } = THEME_COLORS[color];
-    document.documentElement.style.setProperty("--page-bg", background);
+    const { background, mode = "dark" } = THEME_COLORS[color];
+    const root = document.documentElement;
+    root.style.setProperty("--page-bg", background);
+    root.style.setProperty("--page-text", theme.palette.text.primary);
+    root.dataset.mode = mode;
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", background);
-  }, [color]);
+  }, [color, theme]);
 
   const value = useMemo(
     () => ({

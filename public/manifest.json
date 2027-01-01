@@ -1,6 +1,6 @@
 {
-  "short_name": "Fit Track",
-  "name": "Fit Track",
+  "short_name": "FitTrack",
+  "name": "izorb FitTrack",
   "icons": [
     {
       "src": "favicon.ico",
@@ -28,6 +28,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#0b0f14",
-  "background_color": "#0b0f14"
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff"
 }

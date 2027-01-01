@@ -1,5 +1,16 @@
-// To add a theme, add an entry here. `primary` must stay light enough to read on `surface`.
+// To add a theme, add an entry here. `primary` must stay readable on `surface`.
+// Themes are dark unless they set `mode: "light"`.
+export const DEFAULT_COLOR = "izorb";
+
 export const THEME_COLORS = {
+  izorb: {
+    label: "izorb white",
+    mode: "light",
+    primary: "#067a58",
+    background: "#ffffff",
+    surface: "#ffffff",
+    field: "#f2faf6",
+  },
   blue: {
     label: "Ocean blue",
     primary: "#3d9df3",
@@ -8,7 +19,7 @@ export const THEME_COLORS = {
     field: "#0e141b",
   },
   mint: {
-    label: "Emerald mint",
+    label: "Dark emerald mint",
     primary: "#3fd6a0",
     background: "#09110f",
     surface: "#121d1a",
@@ -37,11 +48,12 @@ export const THEME_COLORS = {
   },
 };
 
-const STORAGE_KEY = "THEME_COLOR";
+// Renamed from THEME_COLOR at the izorb rebrand, so everyone starts on the new default.
+const STORAGE_KEY = "IZORB_THEME_COLOR";
 
 export const getSavedColor = () => {
   const saved = localStorage.getItem(STORAGE_KEY);
-  return Object.keys(THEME_COLORS).includes(saved) ? saved : "blue";
+  return Object.keys(THEME_COLORS).includes(saved) ? saved : DEFAULT_COLOR;
 };
 
 export const saveColor = (color) => localStorage.setItem(STORAGE_KEY, color);

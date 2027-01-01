@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Box, Button, Container, Typography } from "@mui/material";
 import { Link } from "react-router-dom";
-import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
+import Brand from "../common/brand";
 import LiftingDemo from "./lifting-demo";
 import QuotesSection from "./quotes-section";
 import Reveal from "./reveal";
@@ -39,24 +39,23 @@ const LandingView = ({ paused }) => {
   return (
     <Box sx={{ bgcolor: "background.default" }}>
       <Box
-        sx={{
-          backgroundImage: {
-            xs: `${shade}, url(${platesMobile})`,
-            md: `${shade}, url(${plates})`,
-          },
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
+        sx={({ palette }) =>
+          palette.mode === "dark" && {
+            backgroundImage: {
+              xs: `${shade}, url(${platesMobile})`,
+              md: `${shade}, url(${plates})`,
+            },
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }
+        }
       >
         <Container
           component="header"
           maxWidth="lg"
           sx={{ minHeight: 76, display: "flex", alignItems: "center", gap: 1 }}
         >
-          <FitnessCenterRoundedIcon color="primary" />
-          <Typography variant="h3" component="p" sx={{ flexGrow: 1 }}>
-            Fit Track
-          </Typography>
+          <Brand sx={{ mr: "auto" }} />
           <Button component={Link} to="/login" color="inherit">
             Log in
           </Button>
@@ -94,11 +93,12 @@ const LandingView = ({ paused }) => {
                 mb: 4,
                 maxWidth: 460,
                 fontSize: 18,
-                color: "#c9d2dc",
+                color: ({ palette }) =>
+                  palette.mode === "dark" ? "#c9d2dc" : "text.secondary",
               }}
             >
-              Fit Track remembers your reps and weights, so you always know what
-              to beat.
+              izorb FitTrack remembers your reps and weights, so you always know
+              what to beat.
             </Typography>
             <Button
               component={Link}

@@ -10,7 +10,12 @@ import {
 } from "./services/user-service";
 import { getLinks, normalizeUrl } from "./utilis/links";
 import createAppTheme from "./theme";
-import { getSavedColor, saveColor, THEME_COLORS } from "./theme-colors";
+import {
+  DEFAULT_COLOR,
+  getSavedColor,
+  saveColor,
+  THEME_COLORS,
+} from "./theme-colors";
 import { getContrastRatio } from "@mui/material/styles";
 import * as queries from "./firebase/queries";
 import {
@@ -104,12 +109,14 @@ test("links must be web addresses", () => {
   expect(getLinks({})).toEqual([]);
 });
 
-test("the theme colour is remembered, and a bad value falls back to blue", () => {
-  expect(getSavedColor()).toBe("blue");
+test("the theme colour is remembered, and a bad value falls back to the izorb theme", () => {
+  expect(DEFAULT_COLOR).toBe("izorb");
+  localStorage.setItem("THEME_COLOR", "blue"); // saved before the rebrand
+  expect(getSavedColor()).toBe(DEFAULT_COLOR);
   saveColor("mint");
   expect(getSavedColor()).toBe("mint");
   saveColor("constructor");
-  expect(getSavedColor()).toBe("blue");
+  expect(getSavedColor()).toBe(DEFAULT_COLOR);
 });
 
 test.each(Object.keys(THEME_COLORS))("%s theme is readable", (color) => {
