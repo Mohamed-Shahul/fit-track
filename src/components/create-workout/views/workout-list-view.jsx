@@ -1,126 +1,166 @@
-import { Box, IconButton, TextField } from "@mui/material";
-import useUiComponentStyles from "../../custom-hook/useUiComponentStyles";
+import { useState } from "react";
+import {
+  Box,
+  Button,
+  IconButton,
+  Paper,
+  TextField,
+  Typography,
+} from "@mui/material";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import ArrowDownwardRoundedIcon from "@mui/icons-material/ArrowDownwardRounded";
+import ArrowUpwardRoundedIcon from "@mui/icons-material/ArrowUpwardRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
+import DragIndicatorRoundedIcon from "@mui/icons-material/DragIndicatorRounded";
+import PlayCircleOutlineRoundedIcon from "@mui/icons-material/PlayCircleOutlineRounded";
+import LinksDialog from "../../common/links-dialog";
+import { getLinks } from "../../../utilis/links";
 
-const WorkoutListView = (props) => {
-  const { entryTextFieldsStyles, scrollBarStyle } = useUiComponentStyles();
-  const { viewModel } = props;
+const linkLabel = (count) => {
+  if (!count) return "Add video link";
+  return count === 1 ? "1 video link" : `${count} video links`;
+};
+
+const WorkoutListView = ({ viewModel }) => {
   const {
-    setIsDelete,
-    workoutDetails,
-    handleWorkoutOnChange,
+    workoutList,
     selectedDay,
     selectedSplit,
-    handleDragStart,
-    handleDragOver,
-    handleDrop,
     radioButtonValue,
+    setIsDelete,
+    setDraggedIndex,
+    handleDrop,
+    handleAddWorkout,
     handleRemoveWorkout,
+    handleWorkoutOnChange,
+    handleMoveWorkout,
+    handleLinksOnChange,
   } = viewModel;
+  const [focusNew, setFocusNew] = useState(false);
+  const [linksIndex, setLinksIndex] = useState(null);
+
+  const handleDelete = (row, index) => {
+    if (radioButtonValue === "create") {
+      handleRemoveWorkout(index);
+    } else {
+      setIsDelete({ state: true, index, title: row.name });
+    }
+  };
 
   return (
-    <Box
-      sx={{
-        py: 1,
-        px: 2,
-        color: "white",
-        borderRadius: 1,
-        display: "flex",
-        flexDirection: "column",
-        gap: 1,
-        height: "100%",
-        maxHeight: "100%",
-        overflow: "auto",
-        overflowX: "hidden",
-        ...scrollBarStyle,
-      }}
-    >
-      {workoutDetails?.[selectedSplit]?.[selectedDay]?.workoutList?.length ? (
-        workoutDetails?.[selectedSplit]?.[selectedDay]?.workoutList?.map(
-          (row, i) => (
+    <Paper sx={{ p: { xs: 2.5, sm: 4 }, border: 1, borderColor: "divider" }}>
+      <Typography variant="h2">{selectedDay}</Typography>
+
+      {workoutList.length ? (
+        <Box component="ol" sx={{ listStyle: "none", p: 0, my: 2 }}>
+          {workoutList.map((row, i) => (
             <Box
+              component="li"
               key={i}
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleDrop(i);
               }}
+              sx={{ mb: 2 }}
             >
-              <TextField
-                draggable
-                onDragStart={() => handleDragStart(i)}
-                onDragOver={handleDragOver}
-                onDrop={() => handleDrop(i)}
-                type="text"
-                variant="outlined"
-                autoComplete="off"
+              <Box sx={{ display: "flex", alignItems: "center" }}>
+                {/* Touch screens have no native drag, so they get arrows. */}
+                <Box
+                  draggable
+                  onDragStart={() => setDraggedIndex(i)}
+                  onDragEnd={() => setDraggedIndex(null)}
+                  title="Drag to reorder"
+                  sx={{
+                    display: "none",
+                    mr: 1,
+                    color: "text.secondary",
+                    cursor: "grab",
+                    "@media (hover: hover)": { display: "flex" },
+                  }}
+                >
+                  <DragIndicatorRoundedIcon fontSize="small" />
+                </Box>
+                <TextField
+                  size="small"
+                  fullWidth
+                  autoComplete="off"
+                  placeholder="Exercise name"
+                  autoFocus={focusNew && i === workoutList.length - 1}
+                  slotProps={{ htmlInput: { "aria-label": `Exercise ${i + 1}` } }}
+                  value={row.name}
+                  onChange={(e) => handleWorkoutOnChange(e, i)}
+                />
+                <IconButton
+                  aria-label={`Move exercise ${i + 1} up`}
+                  disabled={i === 0}
+                  onClick={() => handleMoveWorkout(i, i - 1)}
+                  sx={{ "@media (hover: hover)": { display: "none" } }}
+                >
+                  <ArrowUpwardRoundedIcon fontSize="small" />
+                </IconButton>
+                <IconButton
+                  aria-label={`Move exercise ${i + 1} down`}
+                  disabled={i === workoutList.length - 1}
+                  onClick={() => handleMoveWorkout(i, i + 1)}
+                  sx={{ "@media (hover: hover)": { display: "none" } }}
+                >
+                  <ArrowDownwardRoundedIcon fontSize="small" />
+                </IconButton>
+                <IconButton
+                  color="error"
+                  edge="end"
+                  aria-label={`Delete exercise ${i + 1}`}
+                  onClick={() => handleDelete(row, i)}
+                >
+                  <DeleteOutlineRoundedIcon fontSize="small" />
+                </IconButton>
+              </Box>
+              <Button
                 size="small"
-                sx={{
-                  border: "none",
-                  borderRadius: 2,
-                  width: "100%",
-                  ...entryTextFieldsStyles,
-                  borderColor: "white",
-                  "& .MuiInputBase-input": {
-                    color: "white",
-                    fontFamily: "Poppins, sans-serif",
-                  },
-                  "& .MuiOutlinedInput-root": {
-                    "& fieldset": { borderColor: "#444451" },
-                    "&:hover fieldset": { borderColor: "gray" },
-                    "&.Mui-focused fieldset": { borderColor: "gray" },
-                  },
-                  background: "#444451",
-                }}
-                placeholder="Enter your workout name..."
-                slotProps={{
-                  input: {
-                    endAdornment: (
-                      <IconButton
-                        children={
-                          <DeleteOutlineRoundedIcon
-                            fontSize="large"
-                            color="error"
-                            sx={{ color: "red !important" }}
-                          />
-                        }
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (radioButtonValue === "create") {
-                            handleRemoveWorkout(i);
-                          } else {
-                            setIsDelete((prev) => ({
-                              ...prev,
-                              state: true,
-                              index: i,
-                              title: row?.name,
-                            }));
-                          }
-                        }}
-                      />
-                    ),
-                  },
-                }}
-                value={row?.name}
-                onChange={(e) => handleWorkoutOnChange(e, i)}
-              />
+                startIcon={<PlayCircleOutlineRoundedIcon />}
+                aria-label={`${linkLabel(getLinks(row).length)}, exercise ${
+                  i + 1
+                }`}
+                onClick={() => setLinksIndex(i)}
+                sx={{ "@media (hover: hover)": { ml: 3 } }}
+              >
+                {linkLabel(getLinks(row).length)}
+              </Button>
             </Box>
-          )
-        )
-      ) : (
-        <Box
-          sx={{
-            maxWidth: "100%",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            fontFamily: "Poppins, sans-serif",
-          }}
-        >
-          {" "}
-          "No workouts found!"
+          ))}
         </Box>
+      ) : (
+        <Typography color="text.secondary" sx={{ mt: 1, mb: 2.5 }}>
+          {selectedSplit
+            ? "No exercises yet. Leave it empty for a rest day."
+            : radioButtonValue === "create"
+            ? "Name your split to start adding exercises."
+            : "Choose a split to see its exercises."}
+        </Typography>
       )}
-    </Box>
+
+      <Button
+        variant="outlined"
+        fullWidth
+        startIcon={<AddRoundedIcon />}
+        disabled={!selectedSplit}
+        onClick={() => {
+          setFocusNew(true);
+          handleAddWorkout();
+        }}
+      >
+        Add exercise
+      </Button>
+
+      {workoutList[linksIndex] ? (
+        <LinksDialog
+          exercise={workoutList[linksIndex]}
+          onClose={() => setLinksIndex(null)}
+          onSave={(links) => handleLinksOnChange(linksIndex, links)}
+        />
+      ) : null}
+    </Paper>
   );
 };
 

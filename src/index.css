@@ -1,23 +1,76 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-image: linear-gradient(
-    to right,
-    rgba(0, 0, 0, 0.7) 30%,
-    rgba(0, 0, 0, 0.3) 70%,
-    transparent 100%
-  ),
-  url("images/plates.jpg"); 
-background-size: cover;
-background-position: center;
-background-repeat: "no-repeat";
+html {
+  --page-bg: #0b0f14; /* replaced by the chosen theme colour */
+  background-color: var(--page-bg);
+  color-scheme: dark;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+body {
+  margin: 0;
+  font-family: Poppins, system-ui, sans-serif;
+  color: #f2f5f8;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* A fixed layer, so the photo is not repainted while the page scrolls. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(color-mix(in srgb, var(--page-bg) 72%, transparent), color-mix(in srgb, var(--page-bg) 94%, transparent)),
+    url("images/plates-bg.webp") center / cover no-repeat;
+}
+
+@media (max-width: 900px) {
+  body::before {
+    background-image: linear-gradient(
+        color-mix(in srgb, var(--page-bg) 72%, transparent),
+        color-mix(in srgb, var(--page-bg) 94%, transparent)
+      ),
+      url("images/plates-bg-mobile.webp");
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+
+/* Each screen's sections arrive one after another. */
+main > * {
+  animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+main > :nth-child(2) {
+  animation-delay: 60ms;
+}
+
+main > :nth-child(3) {
+  animation-delay: 120ms;
+}
+
+main > :nth-child(n + 4) {
+  animation-delay: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

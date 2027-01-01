@@ -1,126 +1,56 @@
-import { Box, Button, CircularProgress, IconButton } from "@mui/material";
-import ModeAutocomplete from "./mode-autocomplete";
-import LogoutIcon from "@mui/icons-material/Logout";
-import BackupRoundedIcon from "@mui/icons-material/BackupRounded";
+import { Box, Button, IconButton, Typography } from "@mui/material";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
+import PageHeader from "../../../common/page-header";
 
-const TopBarView = (props) => {
-  const { viewModel } = props;
+const TopBarView = ({ viewModel }) => {
   const {
     navigate,
     isLoading,
+    isLoadingDelete,
     handleSaveWorkout,
     selectedSplit,
     radioButtonValue,
     setIsDelete,
-    isLoadingDelete,
   } = viewModel;
+  const isDisabled = !selectedSplit || isLoading || isLoadingDelete;
 
   return (
-    <Box
-      sx={{
-        maxWidth: "100%",
-        height: "100%",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 1,
-        color: "white",
-      }}
-    >
-      <Box
-        sx={{
-          width: "30%",
-          display: "flex",
-          alignItems: "center",
-          gap: 1,
-          cursor: "pointer",
-        }}
+    <PageHeader>
+      <IconButton
+        edge="start"
+        aria-label="Back to home"
         onClick={() => navigate("/home")}
       >
+        <ArrowBackRoundedIcon />
+      </IconButton>
+      <Typography variant="h3" component="h1">
+        Splits
+      </Typography>
+      <Box sx={{ flexGrow: 1 }} />
+      {radioButtonValue === "edit" ? (
         <IconButton
-          sx={{
-            transform: `rotate(-180deg)`,
-          }}
-          onClick={() => navigate("/home")}
-        >
-          <LogoutIcon color="error" fontSize="medium" />
-        </IconButton>
-      </Box>
-
-      <Box
-        sx={{
-          width: "70%",
-          display: "flex",
-          justifyContent: "right",
-          gap: 1,
-        }}
-      >
-        <ModeAutocomplete viewModel={viewModel} />
-        <Button
-          variant="contained"
-          size="small"
-          sx={{
-            borderRadius: 1,
-            textTransform: "none",
-            fontFamily: "Poppins, sans-serif",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            bgcolor: !selectedSplit?.length ? "silver !important" : "#1565c0",
-          }}
-          disabled={!selectedSplit?.length}
-          onClick={() => {
-            !isLoading && handleSaveWorkout();
-          }}
-        >
-          {isLoading ? (
-            <CircularProgress size={20} sx={{ color: "white" }} />
-          ) : (
-            <BackupRoundedIcon />
-          )}
-        </Button>
-        <Button
-          variant="contained"
           color="error"
-          size="small"
-          disableTouchRipple={!selectedSplit?.length || isLoadingDelete}
-          sx={{
-            borderRadius: 1,
-            borderColor: "#1565c0",
-            textTransform: "none",
-            fontFamily: "Poppins, sans-serif",
-            display: radioButtonValue === "create" ? "none" : "",
-            ...((!selectedSplit?.length || isLoadingDelete) && {
-              backgroundColor: "silver !important",
-              cursor: "default",
-            }),
-          }}
-          disabled={!selectedSplit?.length || isLoadingDelete}
-          onClick={() => {
-            if (
-              radioButtonValue !== "create" &&
-              !isLoadingDelete &&
-              selectedSplit?.length
-            ) {
-              setIsDelete((prev) => ({
-                ...prev,
-                state: true,
-                title: selectedSplit,
-                index: 0,
-                path: "split",
-              }));
-            }
-          }}
+          aria-label="Delete split"
+          loading={isLoadingDelete}
+          disabled={isDisabled}
+          onClick={() =>
+            setIsDelete({ state: true, title: selectedSplit, path: "split" })
+          }
         >
-          {isLoadingDelete ? (
-            <CircularProgress size={20} sx={{ color: "white" }} />
-          ) : (
-            <DeleteOutlineRoundedIcon />
-          )}
-        </Button>
-      </Box>
-    </Box>
+          <DeleteOutlineRoundedIcon />
+        </IconButton>
+      ) : null}
+      <Button
+        variant="contained"
+        size="small"
+        loading={isLoading}
+        disabled={isDisabled}
+        onClick={handleSaveWorkout}
+      >
+        Save split
+      </Button>
+    </PageHeader>
   );
 };
 

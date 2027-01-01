@@ -1,45 +1,66 @@
-import { Grid2 } from "@mui/material";
-import useUiComponentStyles from "../custom-hook/useUiComponentStyles";
+import { Button, Container, Paper, Skeleton, Typography } from "@mui/material";
+import { Link } from "react-router-dom";
 import useTodaysWokout from "./useTodayWorkout";
 import StopwatchView from "./views/stopwatch-view";
 import TableView from "./views/table-view";
 import SelectionsView from "./views/selections-view";
+import LoadError from "../common/load-error";
+
+const EmptyState = ({ hasSplits }) => (
+  <Paper sx={{ p: 4, textAlign: "center", border: 1, borderColor: "divider" }}>
+    <Typography variant="h2">
+      {hasSplits ? "No exercises on this day" : "No splits yet"}
+    </Typography>
+    <Typography color="text.secondary" sx={{ mt: 1, mb: 2.5 }}>
+      {hasSplits
+        ? "Choose another day or split, or add exercises to this one."
+        : "Create a split to start logging your sets."}
+    </Typography>
+    <Button component={Link} to="/create-workout" variant="outlined">
+      {hasSplits ? "Edit splits" : "Create a split"}
+    </Button>
+  </Paper>
+);
 
 const TodaysWorkoutPlan = () => {
-  const { scrollBarStyle } = useUiComponentStyles();
   const viewModel = useTodaysWokout();
+  const { isLoading, error, retry, splitList, exercise } = viewModel;
+
+  const content = () => {
+    if (error) return <LoadError onRetry={retry} />;
+    if (isLoading) {
+      return (
+        <>
+          <Skeleton variant="rounded" height={64} />
+          <Skeleton variant="rounded" height={64} />
+          <Skeleton variant="rounded" height={360} />
+        </>
+      );
+    }
+    return (
+      <>
+        {splitList.length ? <SelectionsView viewModel={viewModel} /> : null}
+        {exercise ? (
+          <TableView viewModel={viewModel} />
+        ) : (
+          <EmptyState hasSplits={splitList.length > 0} />
+        )}
+      </>
+    );
+  };
 
   return (
-    <Grid2 container gap={2}>
-      <Grid2
-        size={{ xs: 12 }}
-        sx={{
-          position: "sticky",
-          top: 0,
-          borderBottom: 1,
-          borderBottomColor: "gray"
-        }}
+    <>
+      <StopwatchView />
+      <Container
+        component="main"
+        maxWidth="sm"
+        aria-busy={isLoading}
+        sx={{ py: 3, display: "flex", flexDirection: "column", gap: 2.5 }}
       >
-        <StopwatchView />
-      </Grid2>
-
-      <Grid2 size={{ xs: 12 }} alignContent="center" px={3}>
-        <SelectionsView viewModel={viewModel} />
-      </Grid2>
-
-      <Grid2
-        size={{ xs: 12 }}
-        height={{ xs: "74%", md: "79%" }}
-        sx={{
-          overflow: "auto",
-          overflowX: "hidden",
-          px: 4,
-          ...scrollBarStyle,
-        }}
-      >
-        <TableView viewModel={viewModel} />
-      </Grid2>
-    </Grid2>
+        {content()}
+      </Container>
+    </>
   );
 };
 
