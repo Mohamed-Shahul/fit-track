@@ -1,4 +1,11 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import PageHeader from "./components/common/page-header";
 import useTodaysWokout from "./components/todays-workout/useTodayWorkout";
 import {
   authenticate,
@@ -219,4 +226,26 @@ describe("workout logging", () => {
     unmount();
     await waitFor(() => expect(queries.writeDetails).toHaveBeenCalledTimes(1));
   });
+});
+
+test("the top bar follows the visible area when the keyboard opens", () => {
+  const viewport = Object.assign(new EventTarget(), { offsetTop: 0, scale: 1 });
+  window.visualViewport = viewport;
+  const move = (values) => {
+    Object.assign(viewport, values);
+    viewport.dispatchEvent(new Event("scroll"));
+  };
+  const { unmount } = render(<PageHeader>Workout</PageHeader>);
+  const bar = screen.getByRole("banner");
+
+  move({ offsetTop: 180 });
+  expect(bar.style.transform).toBe("translateY(180px)");
+  move({ offsetTop: 0 });
+  expect(bar.style.transform).toBe("");
+  move({ offsetTop: 90, scale: 2 }); // pinch zoom, not the keyboard
+  expect(bar.style.transform).toBe("");
+
+  unmount();
+  expect(() => move({ offsetTop: 50, scale: 1 })).not.toThrow();
+  delete window.visualViewport;
 });
