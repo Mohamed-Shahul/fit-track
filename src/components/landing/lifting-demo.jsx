@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box, Paper, Typography } from "@mui/material";
+import LetterText from "../common/letter-text";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 
 // A 20 kg bar: every set adds one plate to each side.
@@ -81,7 +82,7 @@ const LiftingDemo = ({ paused }) => {
       </Box>
 
       <Typography variant="h2" component="p" sx={{ mb: 1 }}>
-        Bench press
+        <LetterText start={!paused}>Bench press</LetterText>
       </Typography>
       {SETS.map((set, i) => {
         const isDone = i < done;
@@ -99,9 +100,21 @@ const LiftingDemo = ({ paused }) => {
               transition: "opacity 400ms",
             }}
           >
-            <span>Set {i + 1}</span>
-            <strong>{set.reps} reps</strong>
-            <strong>{set.kg} kg</strong>
+            <span>
+              <LetterText start={!paused} delay={300 + i * 250}>
+                {`Set ${i + 1}`}
+              </LetterText>
+            </span>
+            <strong>
+              <LetterText start={!paused} delay={450 + i * 250}>
+                {`${set.reps} reps`}
+              </LetterText>
+            </strong>
+            <strong>
+              <LetterText start={!paused} delay={600 + i * 250}>
+                {`${set.kg} kg`}
+              </LetterText>
+            </strong>
             <CheckRoundedIcon
               color="success"
               sx={{

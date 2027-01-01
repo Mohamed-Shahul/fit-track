@@ -45,6 +45,20 @@ html[data-mode="dark"] body::before {
   }
 }
 
+@keyframes letter {
+  from {
+    opacity: 0;
+  }
+}
+
+.letter {
+  animation: letter 220ms ease-out backwards;
+}
+
+.letter-waiting {
+  opacity: 0;
+}
+
 @keyframes slide-in {
   from {
     opacity: 0;
