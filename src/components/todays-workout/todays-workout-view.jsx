@@ -56,7 +56,7 @@ const TodaysWorkoutPlan = () => {
         component="main"
         maxWidth="sm"
         aria-busy={isLoading}
-        sx={{ py: 2.5, display: "flex", flexDirection: "column", gap: 2 }}
+        sx={{ py: 3, display: "flex", flexDirection: "column", gap: 2.5 }}
       >
         {content()}
       </Container>

@@ -2,7 +2,7 @@ import { Navigate } from "react-router-dom";
 import { isAuthenticated } from "../utilis/auth";
 
 const PrivateRoute = ({ children }) => {
-  return isAuthenticated() ? children : <Navigate to="/" replace />;
+  return isAuthenticated() ? children : <Navigate to="/login" replace />;
 };
 
 export default PrivateRoute;

@@ -14,7 +14,7 @@ import LoadError from "../common/load-error";
 
 const PREVIEW_COUNT = 5;
 
-const cardStyle = { p: { xs: 2.5, sm: 3 }, border: 1, borderColor: "divider" };
+const cardStyle = { p: { xs: 3, sm: 4 }, border: 1, borderColor: "divider" };
 
 const TodayCard = ({ viewModel }) => {
   const { isLoading, today, split, exercises, splitList, handleSplitOnChange } =
@@ -48,23 +48,21 @@ const TodayCard = ({ viewModel }) => {
         </Box>
       ) : null}
       <Typography color="text.secondary">{today}</Typography>
-      <Typography
-        component="h2"
-        sx={{ fontSize: 22, fontWeight: 600, overflowWrap: "anywhere" }}
-      >
+      <Typography variant="h1" component="h2" sx={{ overflowWrap: "anywhere" }}>
         {split || "No workout planned"}
       </Typography>
 
       {hasPlan ? (
-        <Box component="ul" sx={{ listStyle: "none", p: 0, my: 2 }}>
+        <Box key={split} component="ul" sx={{ listStyle: "none", p: 0, my: 2 }}>
           {exercises.slice(0, PREVIEW_COUNT).map((exercise, i) => (
             <Box
               component="li"
               key={i}
               sx={{
-                py: 1,
+                py: 1.5,
                 borderBottom: 1,
                 borderColor: "divider",
+                animation: `slide-in 320ms ${i * 50}ms ease-out backwards`,
                 overflowWrap: "anywhere",
               }}
             >
@@ -116,7 +114,7 @@ const Home = () => {
           py: { xs: 3, sm: 5 },
           display: "flex",
           flexDirection: "column",
-          gap: 2,
+          gap: 2.5,
         }}
       >
         <Typography variant="h1" sx={{ mb: 1, overflowWrap: "anywhere" }}>

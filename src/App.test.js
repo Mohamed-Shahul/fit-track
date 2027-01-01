@@ -9,6 +9,9 @@ import {
   saveSplit,
 } from "./services/user-service";
 import { getLinks, normalizeUrl } from "./utilis/links";
+import createAppTheme from "./theme";
+import { getSavedColor, saveColor, THEME_COLORS } from "./theme-colors";
+import { getContrastRatio } from "@mui/material/styles";
 import * as queries from "./firebase/queries";
 import {
   chooseTodaySplit,
@@ -99,6 +102,26 @@ test("links must be web addresses", () => {
     { url: "https://www.youtube.com/watch?v=1", site: "youtube.com" },
   ]);
   expect(getLinks({})).toEqual([]);
+});
+
+test("the theme colour is remembered, and a bad value falls back to blue", () => {
+  expect(getSavedColor()).toBe("blue");
+  saveColor("mint");
+  expect(getSavedColor()).toBe("mint");
+  saveColor("constructor");
+  expect(getSavedColor()).toBe("blue");
+});
+
+test.each(Object.keys(THEME_COLORS))("%s theme is readable", (color) => {
+  const { palette } = createAppTheme(THEME_COLORS[color]);
+  const { primary, background, text } = palette;
+  [
+    [primary.main, background.paper],
+    [primary.contrastText, primary.main],
+    [text.secondary, background.paper],
+  ].forEach((pair) =>
+    expect(getContrastRatio(...pair)).toBeGreaterThanOrEqual(4.5)
+  );
 });
 
 describe("user service", () => {

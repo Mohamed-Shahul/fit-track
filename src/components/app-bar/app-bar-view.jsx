@@ -12,6 +12,8 @@ import { useNavigate } from "react-router-dom";
 import AccountCircleRoundedIcon from "@mui/icons-material/AccountCircleRounded";
 import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
+import PaletteRoundedIcon from "@mui/icons-material/PaletteRounded";
+import ThemeDialog from "./theme-dialog";
 import PageHeader from "../common/page-header";
 import ConfirmDialog from "../common/confirm-dialog";
 import { logout } from "../../utilis/auth";
@@ -19,12 +21,13 @@ import { logout } from "../../utilis/auth";
 const AppBarView = () => {
   const navigate = useNavigate();
   const [anchorEl, setAnchorEl] = useState(null);
+  const [isThemeOpen, setIsThemeOpen] = useState(false);
   const [isLogOut, setIsLogOut] = useState(false);
 
   return (
     <PageHeader>
       <FitnessCenterRoundedIcon color="primary" />
-      <Typography sx={{ fontWeight: 600, fontSize: 20, flexGrow: 1 }}>
+      <Typography variant="h3" component="p" sx={{ flexGrow: 1 }}>
         Fit Track
       </Typography>
       <IconButton
@@ -53,6 +56,17 @@ const AppBarView = () => {
         <MenuItem
           onClick={() => {
             setAnchorEl(null);
+            setIsThemeOpen(true);
+          }}
+        >
+          <ListItemIcon>
+            <PaletteRoundedIcon fontSize="small" />
+          </ListItemIcon>
+          Theme color
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setAnchorEl(null);
             setIsLogOut(true);
           }}
         >
@@ -62,6 +76,8 @@ const AppBarView = () => {
           Log out
         </MenuItem>
       </Menu>
+
+      <ThemeDialog open={isThemeOpen} onClose={() => setIsThemeOpen(false)} />
 
       <ConfirmDialog
         open={isLogOut}

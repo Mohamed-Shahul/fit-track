@@ -57,7 +57,7 @@ const useSignUp = () => {
         email: userDetails.email.trim(),
       });
       if (created) {
-        navigate("/");
+        navigate("/login");
         return;
       }
       setErrorMsg("An account with this email already exists.");

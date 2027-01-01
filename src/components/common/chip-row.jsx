@@ -1,8 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Box, ButtonBase, Typography } from "@mui/material";
 
-/** A labelled, horizontally scrolling single choice. `options` is [{ value, label }]. */
-const ChipRow = ({ label, options, value, onChange }) => {
+/**
+ * A labelled single choice. `options` is [{ value, label }].
+ * Scrolls sideways by default; `fill` shares the width equally instead.
+ */
+const ChipRow = ({ label, options, value, onChange, fill = false }) => {
   const rowRef = useRef(null);
 
   useEffect(() => {
@@ -18,7 +21,7 @@ const ChipRow = ({ label, options, value, onChange }) => {
 
   return (
     <Box role="group" aria-label={label} sx={{ minWidth: 0 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         {label}
       </Typography>
       <Box
@@ -26,7 +29,7 @@ const ChipRow = ({ label, options, value, onChange }) => {
         sx={{
           position: "relative",
           display: "flex",
-          gap: 1,
+          gap: fill ? 0.75 : 1,
           overflowX: "auto",
           p: "3px",
           m: "-3px",
@@ -42,19 +45,20 @@ const ChipRow = ({ label, options, value, onChange }) => {
               aria-pressed={selected}
               onClick={() => onChange(option.value)}
               sx={{
-                flexShrink: 0,
-                maxWidth: 240,
-                minHeight: 40,
-                px: 2,
-                borderRadius: 5,
+                ...(fill
+                  ? { flex: "1 1 0", minWidth: 0 }
+                  : { flexShrink: 0, maxWidth: 240, px: 2.25 }),
+                minHeight: 46,
+                borderRadius: 3,
                 border: 1,
                 borderColor: selected ? "primary.main" : "divider",
                 bgcolor: selected ? "primary.main" : "background.paper",
                 color: selected ? "primary.contrastText" : "text.primary",
                 fontFamily: "inherit",
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: selected ? 600 : 500,
-                transition: "background-color 150ms, color 150ms",
+                transition: "background-color 200ms, color 200ms, transform 120ms",
+                "&:active": { transform: "scale(0.95)" },
                 "&:focus-visible": {
                   outline: "2px solid",
                   outlineColor: "text.primary",

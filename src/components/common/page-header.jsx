@@ -14,7 +14,7 @@ const PageHeader = ({ children }) => (
   >
     <Container
       maxWidth="md"
-      sx={{ minHeight: 60, display: "flex", alignItems: "center", gap: 1 }}
+      sx={{ minHeight: 68, display: "flex", alignItems: "center", gap: 1 }}
     >
       {children}
     </Container>

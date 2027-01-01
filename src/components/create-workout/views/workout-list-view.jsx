@@ -48,7 +48,7 @@ const WorkoutListView = ({ viewModel }) => {
   };
 
   return (
-    <Paper sx={{ p: { xs: 2, sm: 3 }, border: 1, borderColor: "divider" }}>
+    <Paper sx={{ p: { xs: 2.5, sm: 4 }, border: 1, borderColor: "divider" }}>
       <Typography variant="h2">{selectedDay}</Typography>
 
       {workoutList.length ? (
@@ -62,7 +62,7 @@ const WorkoutListView = ({ viewModel }) => {
                 e.preventDefault();
                 handleDrop(i);
               }}
-              sx={{ mb: 1.5 }}
+              sx={{ mb: 2 }}
             >
               <Box sx={{ display: "flex", alignItems: "center" }}>
                 {/* Touch screens have no native drag, so they get arrows. */}

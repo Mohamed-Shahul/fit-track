@@ -29,7 +29,7 @@ const SignUpView = () => {
       error={errorMsg}
       onSubmit={handleSignUp}
       footerText="Already have an account?"
-      footerLink={{ to: "/", label: "Log in" }}
+      footerLink={{ to: "/login", label: "Log in" }}
     >
       <TextField label="Name" autoComplete="name" {...field("name")} />
       <TextField

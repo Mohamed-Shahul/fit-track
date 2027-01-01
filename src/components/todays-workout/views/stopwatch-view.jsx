@@ -27,7 +27,7 @@ const StopwatchView = () => {
       >
         <ArrowBackRoundedIcon />
       </IconButton>
-      <Typography component="h1" sx={{ fontWeight: 600, fontSize: 18 }}>
+      <Typography variant="h3" component="h1">
         Workout
       </Typography>
       <Box sx={{ flexGrow: 1 }} />
